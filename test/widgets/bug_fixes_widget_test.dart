@@ -6,6 +6,7 @@ import 'package:khoya_paya/app/app.dart';
 import 'package:khoya_paya/app/providers.dart';
 import 'package:khoya_paya/app/tabs.dart';
 import 'package:khoya_paya/data/repository.dart';
+import 'package:khoya_paya/domain/models.dart';
 import 'package:khoya_paya/features/dashboard/dashboard_screen.dart';
 import 'package:khoya_paya/features/verify/verify_controller.dart';
 import 'package:khoya_paya/widgets/common.dart';
@@ -346,7 +347,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('थाने भेजें').last);
       await tester.pumpAndSettle();
-      expect(find.text('थाने भेजा गया'), findsOneWidget);
+      final l = tester.element(find.byType(Scaffold).first).l;
+      expect(find.text('थाने भेजें'), findsNothing);
+      expect(find.text(l.statusThana), findsOneWidget);
+      final moved = await tester.runAsync(
+        () async => (await repo.watchRecs().first).singleWhere(
+          (r) => r.id == 'KP3-F-0001',
+        ),
+      );
+      expect(moved?.status, RecStatus.thana);
       expect(tester.takeException(), isNull);
     },
   );
