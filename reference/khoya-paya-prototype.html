@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>खोया-पाया केंद्र ऐप</title>
+<meta name="claude:search" content="A working lost-and-found (khoya-paya) desk app for a large religious fair. Booth staff register found items and found people, record lost reports, see automatic match suggestions, verify claimants by OTP, hidden details and ID, and hand over with a receipt. Includes QR wristband registration for children, a public search and status-tracking view, and a demo SMS log. Hindi interface in saffron and river-blue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, official and kind: a police-run help desk in a crowded mela
+   IDEA: the Khoya-Paya register book and its tag slips, made digital
+   PICTURE: the working app itself: forms, match cards, handover checklist, QR tags
+   COLOUR and TYPE: saffron header with marigold toran, Ganga blue for actions, vermilion only for urgent; Baloo 2 + Hind
+   LAYOUT: header band, tab row, one working panel up to 1120px, everything stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#15110d);--card:light-dark(#ffffff,#211b15);--ink:light-dark(#22190f,#f6ecdf);--mute:light-dark(#6f6253,#b9a993);--line:light-dark(#ecdcc6,#3c3127);--saf:light-dark(#e3700b,#f08a2a);--safd:light-dark(#b8560a,#ffb366);--gan:light-dark(#0d5e78,#62c3e2);--red:light-dark(#c4262e,#ff7d73);--ok:light-dark(#1f7a48,#71d49d);--soft:light-dark(#fdeedb,#2c2219);--onb:light-dark(#fff,#10191d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Hind,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:26px}h3{font-size:19px}
+p{margin:.3em 0}
+.muted{color:var(--mute)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--saf);color:#fff;position:relative;padding:16px max(4vw,14px) 26px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header{background:#8a3f06}}
+:root[data-theme=dark] header{background:#8a3f06}
+.hrow{max-width:1120px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(26px,4vw,36px)}
+header .sub{font-size:15px;opacity:.95}
+.toran{position:absolute;left:0;bottom:0;width:100%;height:14px;display:block}
+.hctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hctl select{background:#fff;color:#22190f;border:0;width:auto;min-width:200px}
+.seg{display:inline-flex;background:rgba(0,0,0,.18);border-radius:12px;padding:3px}
+.seg button{min-height:40px;border:0;background:transparent;color:#fff;font:600 15px Hind,sans-serif;padding:0 14px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--safd)}
+nav{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs{max-width:1120px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 max(4vw,10px)}
+.tab{flex:none;min-height:48px;border:0;background:none;color:var(--mute);font:600 15px Hind,sans-serif;padding:0 14px;border-bottom:3px solid transparent;cursor:pointer}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--saf)}
+.tab b{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-inline-start:6px}
+</style>
+<header>
+  <div class="hrow">
+    <div>
+      <h1>खोया-पाया केंद्र</h1>
+      <div class="sub">हरिद्वार कुंभ 2027 · Khoya-Paya Kendra app · डेमो</div>
+    </div>
+    <div class="hctl">
+      <div class="seg" role="group" aria-label="उपयोगकर्ता">
+        <button id="r-staff" aria-pressed="true">केंद्र कर्मचारी</button>
+        <button id="r-public" aria-pressed="false">यात्री</button>
+      </div>
+      <select id="kendra" aria-label="आपका केंद्र"></select>
+    </div>
+  </div>
+  <svg class="toran" width="100%" height="14" aria-hidden="true"><defs><pattern id="mg" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="5.5" fill="#ffc93c"/><circle cx="7" cy="7" r="2.4" fill="#f29a00"/></pattern></defs><rect width="100%" height="14" fill="url(#mg)"/></svg>
+</header>
+<nav><div class="tabs" id="tabs" role="tablist"></div></nav>
+
+<style>
+main{max-width:1120px;margin:0 auto;padding:22px max(4vw,14px) 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.stack-v>*+*{margin-top:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+input,select,textarea{font:16px Hind,sans-serif;min-height:44px;padding:8px 11px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:76px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.chip:has(input:focus-visible){outline:3px solid var(--gan);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:11px;border:0;background:var(--gan);color:var(--onb);font:600 15px Hind,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.sec{background:transparent;color:var(--gan);border:1.5px solid var(--gan)}
+.btn.saf{background:var(--saf);color:var(--onb)}
+.btn.red{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 13px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;cursor:pointer;margin:0}
+.chip input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.chip:has(input:checked){background:var(--saf);border-color:var(--saf);color:#fff}
+.chip svg{width:20px;height:20px}
+.ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--soft);color:var(--safd)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.pill.urg{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.pill.blue{background:color-mix(in srgb,var(--gan) 14%,transparent);color:var(--gan)}
+.pill.grey{background:var(--line);color:var(--mute)}
+form:has(input[name=sub][value=person]:checked) .only-item{display:none}
+form:has(input[name=sub][value=item]:checked) .only-person{display:none}
+.rec{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.thumb{width:56px;height:56px;border-radius:12px;background:var(--soft);color:var(--safd);display:grid;place-items:center;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.rec h4{margin:0;font-size:16px;font-weight:600}
+.rec .meta{font-size:13.5px;color:var(--mute)}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.warn{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red);border-radius:12px;padding:10px 14px;font-weight:500}
+.okbox{background:color-mix(in srgb,var(--ok) 13%,transparent);border-radius:12px;padding:12px 14px}
+mark{background:#ffe08a;color:#22190f;border-radius:4px;padding:0 4px}
+.prev img{max-width:120px;border-radius:10px;margin-top:8px;display:block}
+</style>
+<main id="main" aria-live="polite"></main>
+
+<style>
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14.5px}
+.flow i{color:var(--saf);font-style:normal;font-weight:700}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font:700 clamp(30px,4vw,40px)/1 "Baloo 2",sans-serif}
+.stat.u b{color:var(--red)}
+.stat span{font-size:14px;color:var(--mute)}
+.bars .b{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bars .t{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--saf);border-radius:99px}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums}
+.score{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0}.score i{display:block;height:100%;background:var(--gan)}
+.cand{border-top:1px dashed var(--line);padding-top:12px;margin-top:12px}
+.tag{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;border:2px dashed var(--saf);border-radius:16px;padding:14px;background:var(--card)}
+.tag .qr{background:#fff;border-radius:8px;padding:4px;width:120px;height:120px}.tag .qr svg{width:100%;height:100%;display:block}
+.tag .id{font:700 26px/1.1 "Baloo 2",sans-serif;letter-spacing:.02em}
+.noqr{font:600 14px monospace;display:grid;place-items:center;height:100%;color:#22190f}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+ol.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--safd);font-weight:700}
+ol.steps li.ok::before{content:"✓";background:var(--ok);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.nw{white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.tag{grid-template-columns:96px minmax(0,1fr)}.tag .qr{width:96px;height:96px}}
+.smsbox{position:fixed;right:14px;bottom:14px;z-index:9;max-width:min(360px,calc(100vw - 28px))}
+.smsbox summary{list-style:none;cursor:pointer;background:var(--ink);color:var(--bg);border-radius:99px;padding:10px 16px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);display:inline-flex;gap:8px;align-items:center;float:right;min-height:44px}
+.smsbox summary::-webkit-details-marker{display:none}
+.smsbox summary b{background:var(--saf);color:#fff;border-radius:99px;padding:0 8px;font-size:13px}
+.smsbox .list{clear:both;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;max-height:55vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.sms{background:var(--soft);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14px}
+.sms small{display:block;color:var(--mute);font-size:12.5px}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:500;z-index:10;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+footer{max-width:1120px;margin:0 auto;padding:0 max(4vw,14px) 100px;font-size:14px;color:var(--mute)}
+</style>
+<footer>
+  <p>डेमो प्रोटोटाइप: सारे नाम, नंबर और रिकॉर्ड नमूना हैं, और डेटा सिर्फ़ इसी ब्राउज़र में रहता है। असली तैनाती में सर्वर, पुलिस लॉगिन, SMS गेटवे और DPDP Act 2023 के नियम लगेंगे। केंद्रों की जगहें सांकेतिक हैं।</p>
+  <button class="btn red" id="reset">डेमो डेटा फिर से शुरू करें</button>
+</footer>
+<details class="smsbox" id="smsbox"><summary>SMS (डेमो) <b id="smsn">0</b></summary><div class="list" id="smslist"></div></details>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=36e5,KEY='khoyapaya-demo-v1';
+const K=[
+ {id:'KP-1',n:'हर की पौड़ी',lat:29.9560,lng:78.1710},
+ {id:'KP-2',n:'हरिद्वार जंक्शन',lat:29.9475,lng:78.1590},
+ {id:'KP-3',n:'रोडवेज़ बस अड्डा',lat:29.9452,lng:78.1565},
+ {id:'KP-4',n:'मनसा देवी मार्ग',lat:29.9585,lng:78.1660},
+ {id:'KP-5',n:'चंडी देवी',lat:29.9345,lng:78.1835},
+ {id:'KP-6',n:'कनखल',lat:29.9235,lng:78.1400},
+ {id:'KP-7',n:'पंत द्वीप पार्किंग',lat:29.9605,lng:78.1775},
+ {id:'KP-8',n:'ज्वालापुर स्टेशन',lat:29.9190,lng:78.1040},
+ {id:'KP-9',n:'त्रिवेणी घाट, ऋषिकेश',lat:30.1030,lng:78.3010}];
+const kOf=id=>K.find(k=>k.id===id);
+const kName=id=>id==='WEB'?'ऑनलाइन / ऐप':(kOf(id)?kOf(id).n+' ('+id+')':id);
+const CATS=[['bag','बैग / अटैची'],['purse','पर्स / बटुआ'],['mobile','मोबाइल'],['docs','कागज़ात / ID'],['jewel','गहने'],['keys','चाबी'],['clothes','कपड़े / जूते'],['other','अन्य']];
+const catN=id=>(CATS.find(c=>c[0]===id)||['','अन्य'])[1];
+const VALUABLE=['purse','mobile','jewel'];
+const COLS=[['red','लाल'],['blue','नीला'],['green','हरा'],['black','काला'],['white','सफ़ेद'],['yellow','पीला / सुनहरा'],['brown','भूरा'],['grey','ग्रे / चाँदी'],['pink','गुलाबी'],['orange','नारंगी'],['multi','कई रंग']];
+const colN=id=>(COLS.find(c=>c[0]===id)||['',''])[1];
+const IC={bag:'<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3"/>',purse:'<path d="M3 9h18v10H3z"/><path d="M7 9l2-4h6l2 4"/><circle cx="12" cy="14" r="1.5"/>',mobile:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',docs:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',jewel:'<circle cx="12" cy="14" r="6"/><path d="M9 4h6l-3 4z"/>',keys:'<circle cx="8" cy="8" r="4"/><path d="M11 11l9 9M16 16l2-2M18 18l2-2"/>',clothes:'<path d="M8 3L3 7l3 3 2-1v12h8V9l2 1 3-3-5-4c0 2-2 3-4 3S8 5 8 3z"/>',other:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',person:'<circle cx="12" cy="6" r="3.5"/><path d="M5 21c0-5 3-8 7-8s7 3 7 8"/>'};
+const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||IC.other}</svg>`;
+const p2=n=>String(n).padStart(2,'0');
+const loc=t=>{const d=new Date(t);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`};
+const fmt=t=>new Date(t).toLocaleString('hi-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<60?m+' मिनट पहले':m<1440?Math.round(m/60)+' घंटे पहले':Math.round(m/1440)+' दिन पहले'};
+const mask=m=>{m=String(m||'');return m.length<5?m:m.slice(0,2)+'x'.repeat(m.length-4)+m.slice(-2)};
+const dist=(a,b)=>{const A=kOf(a),B=kOf(b);if(!A||!B)return 99;const R=6371,dl=(B.lat-A.lat)*Math.PI/180,dn=(B.lng-A.lng)*Math.PI/180,x=Math.sin(dl/2)**2+Math.cos(A.lat*Math.PI/180)*Math.cos(B.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const STOP=new Set('का की के है में और से एक वाला वाली वाले पर हुआ हुई था थी नाम रंग the and with'.split(' '));
+const words=s=>[...new Set(String(s||'').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(w=>w.length>2&&!STOP.has(w)))];
+
+function seed(){
+ const n=Date.now();
+ const f=(id,o)=>Object.assign({id,kind:'found',status:'stored',created:o.time},o);
+ const l=(id,o)=>Object.assign({id,kind:'lost',status:'open',created:o.time,notified:[]},o);
+ return {kendra:'KP-1',role:'staff',tab:'dash',sms:[],
+ bands:[{token:'7Q4-XK9',child:'आरव',age:6,gender:'m',parent:'सुनीता देवी',mobile:'9876500021',gate:'एंट्री गेट 3',at:n-6*H},{token:'M3T-8RQ',child:'प्रिया',age:8,gender:'f',parent:'कमला देवी',mobile:'9412200457',gate:'हरिद्वार जंक्शन',at:n-9*H}],
+ recs:[
+  f('KP1-F-0001',{sub:'item',cat:'bag',color:'red',desc:'लाल ट्रॉली अटैची, VIP कंपनी, एक हैंडल टूटा',secret:'अंदर साड़ियाँ, पूजा की थाली और एक नीली डायरी',place:'KP-1',kendra:'KP-1',time:n-3*H,name:'राजेश (प्रसाद की दुकान)',mobile:'9837011212',rack:'R-2'}),
+  f('KP1-F-0002',{sub:'item',cat:'purse',color:'black',desc:'काले चमड़े का जेंट्स पर्स',secret:'₹2,340 नकद, बस का टिकट, बच्चे की पासपोर्ट फ़ोटो',place:'KP-1',kendra:'KP-1',time:n-5*H,name:'होमगार्ड सुरेश',mobile:'9758800431',rack:'R-1'}),
+  f('KP2-F-0001',{sub:'item',cat:'mobile',color:'blue',desc:'नीले कवर वाला Redmi फ़ोन, स्क्रीन पर दरार',secret:'लॉक स्क्रीन पर शिवजी की फ़ोटो, Jio सिम',place:'KP-2',kendra:'KP-2',time:n-2*H,name:'टिकट काउंटर स्टाफ़',mobile:'9927000118',rack:'R-4'}),
+  f('KP4-F-0001',{sub:'item',cat:'docs',color:'white',desc:'प्लास्टिक फ़ोल्डर में कागज़ात',secret:'राशन कार्ड और दिल्ली–हरिद्वार ट्रेन टिकट',place:'KP-4',kendra:'KP-4',time:n-26*H,name:'',mobile:'',rack:'R-3'}),
+  f('KP3-F-0001',{sub:'item',cat:'bag',color:'green',desc:'हरा पिट्ठू बैग (बैकपैक)',secret:'पानी की बोतल, दवाइयाँ, फ़ोन चार्जर',place:'KP-3',kendra:'KP-3',time:n-9*24*H,name:'बस कंडक्टर',mobile:'9690011223',rack:'R-6'}),
+  f('KP7-F-0001',{sub:'item',cat:'keys',color:'grey',desc:'चाबी का गुच्छा, 3 चाबियाँ, Hero बाइक की चाबी',secret:'छल्ले में गणेश जी का लॉकेट',place:'KP-7',kendra:'KP-7',time:n-6*H,name:'पार्किंग अटेंडेंट',mobile:'9568800990',rack:'R-1'}),
+  f('KP9-F-0001',{sub:'item',cat:'jewel',color:'yellow',desc:'एक सुनहरी बाली (कान की)',secret:'बाली में लाल नग, पेंच वाली',place:'KP-9',kendra:'KP-9',time:n-4*H,name:'घाट सफ़ाई कर्मी',mobile:'9411100223',rack:'तिजोरी'}),
+  f('KP1-F-0003',{sub:'person',age:6,gender:'m',pname:'छोटू (बच्चा यही बता रहा है)',clothes:'लाल स्वेटर, नीली पैंट',desc:'गाँव बिजनौर बता रहा है, रो रहा था',place:'KP-1',kendra:'KP-1',time:n-0.7*H,name:'वॉलंटियर रमेश',mobile:'9897012345',token:''}),
+  f('KP4-F-0002',{sub:'person',age:72,gender:'f',pname:'',clothes:'हरी साड़ी, सफ़ेद शॉल',desc:'केवल भोजपुरी बोलती हैं, सीढ़ियों पर बैठी थीं',place:'KP-4',kendra:'KP-4',time:n-0.4*H,name:'पुलिस बीट 4',mobile:'9411000412',token:''}),
+  f('KP2-F-0002',{sub:'person',age:8,gender:'f',pname:'प्रिया',clothes:'पीली फ़्रॉक',desc:'हाथ पर QR बैंड था',place:'KP-2',kendra:'KP-2',time:n-5*H,name:'RPF सिपाही',mobile:'9412000999',token:'M3T-8RQ',status:'returned',match:'KP2-L-0002',hand:{to:'कमला देवी',idType:'आधार',idLast:'4417',officer:'SI नेगी, बैज 2231',at:n-4.5*H}}),
+  l('KP2-L-0001',{sub:'item',cat:'bag',color:'red',desc:'लाल अटैची VIP की, हैंडल टूटा हुआ है',place:'KP-1',kendra:'KP-2',time:n-4*H,name:'सुनीता देवी',mobile:'9876500021'}),
+  l('KP1-L-0001',{sub:'item',cat:'mobile',color:'blue',desc:'Redmi फ़ोन, नीला कवर',place:'KP-2',kendra:'KP-1',time:n-3*H,name:'रमेश कुमार',mobile:'9548812345'}),
+  l('KP6-L-0001',{sub:'person',age:6,gender:'m',pname:'अंकित (घर में छोटू)',clothes:'लाल स्वेटर, नीली पैंट',desc:'बेटा, बिजनौर से आए हैं',place:'KP-1',kendra:'KP-6',time:n-1*H,name:'महेंद्र सिंह',mobile:'9719900456'}),
+  l('KP8-L-0001',{sub:'item',cat:'purse',color:'brown',desc:'भूरा लेडीज़ पर्स',place:'KP-8',kendra:'KP-8',time:n-2*H,name:'गीता शर्मा',mobile:'9634400782'}),
+  l('KP9-L-0001',{sub:'item',cat:'jewel',color:'yellow',desc:'सोने की बाली, लाल नग वाली',place:'KP-9',kendra:'KP-9',time:n-5*H,name:'अनीता रावत',mobile:'9897766554'}),
+  l('KP2-L-0002',{sub:'person',age:8,gender:'f',pname:'प्रिया',clothes:'पीली फ़्रॉक',desc:'स्टेशन पर बिछड़ गई',place:'KP-2',kendra:'KP-2',time:n-5.3*H,name:'कमला देवी',mobile:'9412200457',token:'M3T-8RQ',status:'closed',match:'KP2-F-0002'})]};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!Array.isArray(S.recs))S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('ब्राउज़र में जगह कम है, फ़ोटो कम रखें')}};
+let V=null,F={},R={kind:'',status:'',k:'',q:''},LAST=null;
+
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)};
+const sms=(to,text)=>{S.sms.unshift({to,text,at:Date.now()});S.sms=S.sms.slice(0,40);updSms()};
+function updSms(){$('#smsn').textContent=S.sms.length;$('#smslist').innerHTML=S.sms.length?S.sms.map(m=>`<div class="sms">${esc(m.text)}<small>${esc(mask(m.to))} को · ${esc(fmt(m.at))}</small></div>`).join(''):'<p class="muted small">अभी कोई SMS नहीं भेजा गया।</p>'}
+const byId=id=>S.recs.find(r=>r.id===id);
+function newId(kind){const kn=(S.role==='public'?'WEB':S.kendra.replace('-',''))+'-'+(kind==='found'?'F':'L')+'-';const n=S.recs.filter(r=>r.id.startsWith(kn)).length+1;return kn+p2(n).padStart(4,'0')}
+const plabel=r=>{const a=+r.age||0,f=r.gender==='f';return a&&a<15?(f?'बालिका':'बालक'):a>=60?(f?'बुज़ुर्ग महिला':'बुज़ुर्ग पुरुष'):(f?'महिला':'पुरुष')};
+const title=r=>r.sub==='person'?`${plabel(r)}${r.age?', लगभग '+r.age+' वर्ष':''}`:`${catN(r.cat)}${r.color?' · '+colN(r.color):''}`;
+function status(r){
+ if(r.kind==='lost')return r.status==='closed'?'<span class="pill ok">मिल गया</span>':'<span class="pill blue">खोज जारी</span>';
+ if(r.status==='returned')return `<span class="pill ok">${r.sub==='person'?'परिवार से मिलाया':'सौंपा गया'}</span>`;
+ if(r.status==='thana')return '<span class="pill grey">थाने/मालखाने भेजा</span>';
+ if(r.sub==='person')return '<span class="pill urg">केंद्र पर सुरक्षित</span>';
+ return '<span class="pill">केंद्र पर जमा</span>';
+}
+function recHtml(r,opt={}){
+ const ph=r.photo&&/^data:image\//.test(r.photo)?`<img src="${esc(r.photo)}" alt="">`:ico(r.sub==='person'?'person':r.cat);
+ const who=r.kind==='lost'?`रिपोर्ट: ${esc(r.name)} · ${esc(mask(r.mobile))}`:(r.name?`जमा किया: ${esc(r.name)}`:'');
+ return `<div class="rec"><div class="thumb">${ph}</div><div><div class="row" style="gap:6px 10px"><h4>${esc(title(r))}</h4>${status(r)}</div>
+ ${r.pname&&!opt.pub?`<div>नाम: ${esc(r.pname)}</div>`:''}
+ ${r.clothes?`<div>कपड़े: ${esc(r.clothes)}</div>`:''}
+ <div>${esc(r.desc)}</div>
+ <div class="meta">${r.kind==='lost'?'आख़िरी बार देखा':'मिला'}: ${esc(kName(r.place))} · ${esc(fmt(r.time))}</div>
+ <div class="meta">${esc(r.id)} · ${r.kind==='found'?'केंद्र: '+esc(kName(r.kendra))+(r.rack&&!opt.pub?' · रैक '+esc(r.rack):''):'दर्ज: '+esc(kName(r.kendra))}${who&&!opt.pub?' · '+who:''}</div></div></div>`;
+}
+function score(l,f){
+ if(l.sub!==f.sub)return null;let s=0;const why=[];
+ if(l.sub==='item'){if(l.cat!==f.cat)return null;s+=40;why.push('श्रेणी एक');if(l.color&&l.color===f.color){s+=20;why.push('रंग मिला')}}
+ else{if(l.token&&f.token&&l.token===f.token)return{s:100,why:['QR बैंड टोकन एक']};
+  if(l.gender&&f.gender&&l.gender!==f.gender)return null;s+=15;
+  if(l.age&&f.age){const d=Math.abs(l.age-f.age);if(d<=2){s+=30;why.push('उम्र मिलती')}else if(d<=6)s+=10;else return null}}
+ const a=words(l.desc+' '+(l.clothes||'')+' '+(l.pname||'')),b=new Set(words(f.desc+' '+(f.clothes||'')+' '+(f.pname||'')));
+ const kw=a.filter(w=>b.has(w));if(kw.length){s+=Math.min(25,kw.length*8);why.push('शब्द: '+kw.slice(0,3).join(', '))}
+ const dt=(f.time-l.time)/H;if(dt<-3)s-=25;else{s+=10;why.push('समय ठीक')}
+ const km=dist(l.place,f.place);if(km<1){s+=10;why.push('पास की जगह')}else if(km<3)s+=5;
+ return{s:Math.max(0,Math.min(99,s)),why};
+}
+function matches(){const out=[];for(const l of S.recs.filter(r=>r.kind==='lost'&&r.status==='open'))for(const f of S.recs.filter(r=>r.kind==='found'&&r.status==='stored')){const m=score(l,f);if(m&&m.s>=45)out.push({l,f,...m})}return out.sort((a,b)=>b.s-a.s)}
+function notify(newRec){
+ const pairs=newRec.kind==='found'?S.recs.filter(r=>r.kind==='lost'&&r.status==='open').map(l=>[l,newRec]):S.recs.filter(r=>r.kind==='found'&&r.status==='stored').map(f=>[newRec,f]);
+ let c=0;for(const[l,f]of pairs){const m=score(l,f);if(m&&m.s>=60&&!(l.notified||[]).includes(f.id)){(l.notified=l.notified||[]).push(f.id);c++;
+  sms(l.mobile,`खोया-पाया: आपकी रिपोर्ट ${l.id} से मिलता-जुलता ${f.sub==='person'?'व्यक्ति':'सामान'} ${kName(f.kendra)} केंद्र पर है। पहचान पत्र लेकर वहाँ पहुँचें।`)}}
+ return c;
+}
+function announce(r){
+ const g=r.gender==='f';
+ if(r.kind==='found')return `ध्यान दें। लगभग ${r.age||'?'} वर्ष ${g?'की एक':'का एक'} ${plabel(r)}${r.clothes?', '+r.clothes+' पहने,':''} खोया-पाया केंद्र ${kName(r.kendra)} पर सुरक्षित ${g?'है':'है'}। ${g?'इनके':'इनके'} परिजन कृपया तुरंत इस केंद्र पर पहुँचें।`;
+ return `ध्यान दें। ${r.pname?r.pname+' नाम ':''}${g?'की':'का'} लगभग ${r.age||'?'} वर्ष ${g?'की':'का'} ${plabel(r)}${r.clothes?', '+r.clothes+' पहने,':''} ${kName(r.place)} के पास अपने परिवार से बिछड़ ${g?'गई':'गया'} है। जो भी देखे, कृपया नज़दीकी खोया-पाया केंद्र पर पहुँचाएँ।`;
+}
+function qr(t){try{if(typeof qrcode!=='function')throw 0;const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag(4,4)}catch(e){return `<div class="noqr">${esc(t)}</div>`}}
+const annBox=r=>{const t=announce(r);return `<div class="note"><b>उद्घोषणा (PA) का पाठ</b><p>${esc(t)}</p><button class="btn sec" data-act="copy" data-t="${esc(t)}">पाठ कॉपी करें</button></div>`};
+
+/* ---------- views ---------- */
+const TABS={staff:[['dash','डैशबोर्ड'],['found','मिला: दर्ज करें'],['lost','खोया: रिपोर्ट'],['match','मिलान'],['verify','सत्यापन व सौंपना'],['recs','रजिस्टर'],['band','बच्चों का QR बैंड']],public:[['psearch','मिला सामान देखें'],['preport','खोया दर्ज करें'],['ptrack','अपनी रिपोर्ट देखें'],['pkendra','केंद्र कहाँ हैं']]};
+
+function vDash(){
+ const fs=S.recs.filter(r=>r.kind==='found');
+ const items=fs.filter(r=>r.sub==='item'&&r.status==='stored'),ppl=fs.filter(r=>r.sub==='person'&&r.status==='stored').sort((a,b)=>a.time-b.time);
+ const open=S.recs.filter(r=>r.kind==='lost'&&r.status==='open').length,ret=fs.filter(r=>r.status==='returned'&&r.hand&&Date.now()-r.hand.at<24*H).length,M=matches();
+ const per=K.map(k=>[k,fs.filter(r=>r.kendra===k.id&&r.status==='stored').length]),mx=Math.max(1,...per.map(p=>p[1]));
+ return `<div class="flow" aria-label="प्रक्रिया"><span>मिला</span><i>→</i><span>केंद्र पर दर्ज + टैग</span><i>→</i><span>अपने आप मिलान</span><i>→</i><span>OTP + पहचान + ID</span><i>→</i><span>सौंपा, रसीद</span></div>
+ <div class="stats">
+  <div class="stat u"><b>${ppl.length}</b><span>लोग केंद्रों पर इंतज़ार में</span></div>
+  <div class="stat"><b>${items.length}</b><span>सामान जमा</span></div>
+  <div class="stat"><b>${open}</b><span>खोया रिपोर्ट खुली</span></div>
+  <div class="stat"><b>${M.length}</b><span>संभावित मिलान</span></div>
+  <div class="stat"><b>${ret}</b><span>पिछले 24 घंटे में लौटाए</span></div>
+ </div>
+ <div class="grid">
+  <section class="card stack-v"><h3>केंद्रों पर इंतज़ार कर रहे लोग</h3>
+   ${ppl.length?ppl.map(r=>`<div>${recHtml(r)}<p class="small" style="margin-left:68px"><span class="pill ${Date.now()-r.time>0.5*H?'urg':''}">${esc(ago(r.time))} से</span></p></div>`).join(''):'<p class="muted">अभी कोई नहीं।</p>'}
+  </section>
+  <section class="card stack-v"><h3>नए संभावित मिलान</h3>
+   ${M.length?M.slice(0,4).map(m=>`<div><b>${esc(m.l.id)}</b> ↔ <b>${esc(m.f.id)}</b> · ${esc(title(m.f))}<div class="score"><i style="width:${m.s}%"></i></div><div class="row small"><span>${m.s}% · ${esc(m.why.join(', '))}</span><button class="btn sec" data-act="verify" data-l="${esc(m.l.id)}" data-f="${esc(m.f.id)}">सत्यापन</button></div></div>`).join(''):'<p class="muted">कोई नया मिलान नहीं।</p>'}
+  </section>
+  <section class="card"><h3>हर केंद्र पर जमा (सामान + लोग)</h3><div class="bars">${per.map(([k,c])=>`<div class="b"><span>${esc(k.n)}</span><div class="t"><i style="width:${c/mx*100}%"></i></div><span class="n">${c}</span></div>`).join('')}</div><p class="small muted">सभी 9 केंद्र एक ही रजिस्टर देखते हैं, इसलिए हरिद्वार में खोई चीज़ ऋषिकेश के केंद्र पर भी दिख जाती है।</p></section>
+ </div><p class="small muted" style="margin-top:14px">नमूना डेटा।</p>`;
+}
+
+function catChips(sel){return `<div class="chips">${CATS.map(([id,n])=>`<label class="chip"><input type="radio" name="cat" value="${id}"${id===sel?' checked':''}>${ico(id)}${n}</label>`).join('')}</div>`}
+function colSel(){return `<select name="color"><option value="">— रंग चुनें —</option>${COLS.map(([id,n])=>`<option value="${id}">${n}</option>`).join('')}</select>`}
+function placeSel(name,sel){return `<select name="${name}">${K.map(k=>`<option value="${k.id}"${k.id===sel?' selected':''}>${esc(k.n)} (${k.id})</option>`).join('')}</select>`}
+function form(kind){
+ const pre=F.pre||{};F.pre=null;const isF=kind==='found',sub=pre.sub||'item';
+ return `<form class="card" data-form="${kind}" autocomplete="off">
+ <div class="chips" role="radiogroup" aria-label="क्या"><label class="chip"><input type="radio" name="sub" value="item"${sub==='item'?' checked':''}>${ico('bag')}सामान</label><label class="chip"><input type="radio" name="sub" value="person"${sub==='person'?' checked':''}>${ico('person')}${isF?'व्यक्ति / बच्चा मिला':'व्यक्ति / बच्चा खोया'}</label></div>
+ <div class="only-item"><label>सामान का प्रकार</label>${catChips('bag')}
+  <div class="g2"><div><label>रंग</label>${colSel()}</div><div><label>कंपनी / निशान</label><input name="brand" placeholder="जैसे VIP, Redmi, टूटा हैंडल"></div></div></div>
+ <div class="only-person"><div class="g2">
+  <div><label>${isF?'नाम (अगर बता पाए)':'खोए व्यक्ति का नाम'}</label><input name="pname"></div>
+  <div><label>उम्र (लगभग)</label><input name="age" type="number" min="1" max="110" inputmode="numeric" value="${esc(pre.age||'')}"></div>
+  <div><label>लिंग</label><select name="gender"><option value="m"${pre.gender==='m'?' selected':''}>पुरुष / बालक</option><option value="f"${pre.gender==='f'?' selected':''}>महिला / बालिका</option></select></div>
+  <div><label>कपड़े</label><input name="clothes" placeholder="जैसे लाल स्वेटर, नीली पैंट"></div></div>
+  <label>QR बैंड टोकन (अगर हाथ पर बैंड है)</label><div class="row"><input name="token" placeholder="जैसे 7Q4-XK9" style="flex:1 1 160px" value="${esc(pre.token||'')}"><button type="button" class="btn sec" data-act="chktok">जाँचें</button></div><div id="tokres"></div></div>
+ <label>${isF?'सामान्य विवरण (यात्रियों को दिखेगा)':'विवरण'}</label><textarea name="desc" required placeholder="${isF?'ऐसा विवरण जो सबको दिखाया जा सके':'जितना याद हो, लिखें'}"></textarea>
+ ${isF?`<div class="only-item"><label>गुप्त पहचान: सिर्फ़ कर्मचारी देखेंगे</label><textarea name="secret" placeholder="अंदर क्या है, नकद कितना, कोई ख़ास निशान। दावेदार से यही पूछा जाएगा।"></textarea></div>`:''}
+ <div class="g2"><div><label>${isF?'कहाँ मिला':'आख़िरी बार कहाँ देखा'}</label>${placeSel('place',S.role==='public'?'KP-1':S.kendra)}</div><div><label>${isF?'कब मिला':'कब खोया'}</label><input type="datetime-local" name="time" value="${loc(Date.now())}" required></div></div>
+ <div class="g2"><div><label>${isF?'जमा करने वाले का नाम':'आपका नाम'}</label><input name="name"${isF?'':' required'}></div><div><label>${isF?'उनका मोबाइल (वैकल्पिक)':'आपका मोबाइल (OTP इसी पर आएगा)'}</label><input name="mobile" inputmode="tel" pattern="[0-9]{10}" title="10 अंक का नंबर"${isF?'':' required'}></div></div>
+ <label>फ़ोटो (वैकल्पिक)</label><input type="file" accept="image/*" data-photo="${kind}"><div class="prev" id="prev-${kind}"></div>
+ <div class="row" style="margin-top:16px"><button class="btn saf">${isF?'दर्ज करें और टैग बनाएँ':'रिपोर्ट दर्ज करें'}</button></div></form>`;
+}
+function vFound(){
+ const r=LAST&&byId(LAST);
+ const rc=r&&r.kind==='found'?`<section class="card stack-v"><h3>दर्ज हो गया</h3>
+  <div class="tag"><div class="qr">${qr('KP27:'+r.id)}</div><div><div class="id">${esc(r.id)}</div><div>${esc(title(r))}</div><div class="small">${r.sub==='item'?'रैक <b>'+esc(r.rack)+'</b> पर रखें · ':''}${esc(kName(r.kendra))} · ${esc(fmt(r.time))}</div></div></div>
+  ${r.sub==='item'?'<p class="small muted">यह टैग प्रिंट करके सामान पर लगाएँ। QR स्कैन करने पर रजिस्टर का रिकॉर्ड खुलेगा।</p>':annBox(r)}
+  ${r._n?`<div class="okbox">${r._n} खोया रिपोर्ट से मिलान मिला, और उन्हें SMS चला गया। <button class="btn sec" data-tab="match">मिलान देखें</button></div>`:''}
+  <button class="btn sec" data-act="clearlast">अगली एंट्री</button></section>`:'';
+ return `<div class="grid" style="align-items:start">${rc||''}<div class="stack-v"><h2>जो मिला, उसे दर्ज करें</h2><p class="muted">कोई भी व्यक्ति सामान या बिछड़ा बच्चा केंद्र पर लाए तो यहाँ दर्ज करें। सामान पर टैग लगता है और रैक नंबर मिलता है।</p>${form('found')}</div></div>`;
+}
+function vLost(){
+ const r=LAST&&byId(LAST);let rc='';
+ if(r&&r.kind==='lost'){const ms=S.recs.filter(f=>f.kind==='found'&&f.status==='stored').map(f=>({f,m:score(r,f)})).filter(x=>x.m&&x.m.s>=45).sort((a,b)=>b.m.s-a.m.s);
+  rc=`<section class="card stack-v"><h3>रिपोर्ट दर्ज: ${esc(r.id)}</h3><p>${esc(r.name)} को SMS में रिपोर्ट नंबर भेज दिया गया है।</p>
+  ${ms.length?`<div class="okbox"><b>${ms.length} संभावित मिलान अभी केंद्रों पर हैं</b></div>${ms.slice(0,3).map(x=>`<div class="cand">${recHtml(x.f)}<div class="score"><i style="width:${x.m.s}%"></i></div><div class="row small"><span>${x.m.s}% · ${esc(x.m.why.join(', '))}</span>${S.role==='staff'?`<button class="btn sec" data-act="verify" data-l="${esc(r.id)}" data-f="${esc(x.f.id)}">सत्यापन</button>`:''}</div></div>`).join('')}`:'<p class="muted">अभी कोई मिलान नहीं है। नया सामान या व्यक्ति दर्ज होते ही अपने आप मिलान होगा और SMS जाएगा।</p>'}
+  ${r.sub==='person'?annBox(r):''}<button class="btn sec" data-act="clearlast">नई रिपोर्ट</button></section>`;}
+ return `<div class="grid" style="align-items:start">${rc}<div class="stack-v"><h2>${S.role==='public'?'आपका कुछ खो गया?':'खोया रिपोर्ट दर्ज करें'}</h2><p class="muted">सामान हो या परिवार का कोई सदस्य, यहाँ लिखें। मोबाइल नंबर ज़रूरी है, क्योंकि मिलान होने पर SMS और सौंपते समय OTP इसी पर आएगा।</p>${form('lost')}</div></div>`;
+}
+function vMatch(){
+ const M=matches();const g={};M.forEach(m=>(g[m.l.id]=g[m.l.id]||[]).push(m));
+ const ids=Object.keys(g);
+ return `<h2>संभावित मिलान</h2><p class="muted">हर खुली खोया-रिपोर्ट की तुलना हर केंद्र पर जमा चीज़ से होती है: श्रेणी, रंग, उम्र, विवरण के शब्द, समय और जगह की दूरी देखकर। फ़ैसला हमेशा कर्मचारी सत्यापन के बाद करता है।</p>
+ <div class="grid" style="margin-top:14px;align-items:start">${ids.length?ids.map(id=>{const l=byId(id);return `<section class="card"><p class="small muted">खोया रिपोर्ट</p>${recHtml(l)}${g[id].map(m=>`<div class="cand"><p class="small muted">केंद्र पर मिला</p>${recHtml(m.f)}<div class="score"><i style="width:${m.s}%"></i></div><div class="row small"><span><b>${m.s}%</b> · ${esc(m.why.join(', '))}</span><button class="btn" data-act="verify" data-l="${esc(l.id)}" data-f="${esc(m.f.id)}">सत्यापन शुरू करें</button></div></div>`).join('')}</section>`}).join(''):'<p class="muted">अभी कोई संभावित मिलान नहीं।</p>'}</div>`;
+}
+function vVerify(){
+ if(!V){const ls=S.recs.filter(r=>r.kind==='lost'&&r.status==='open'),fs=S.recs.filter(r=>r.kind==='found'&&r.status==='stored');
+  return `<h2>सत्यापन व सौंपना</h2><p class="muted">"मिलान" टैब से जोड़ी चुनें, या यहाँ हाथ से चुनें। अगर दावेदार सीधे केंद्र पर आए हैं तो पहले उनकी खोया-रिपोर्ट दर्ज करें।</p>
+  <div class="card" style="margin-top:14px"><div class="g2"><div><label>खोया रिपोर्ट (दावेदार)</label><select id="vl">${ls.map(r=>`<option value="${esc(r.id)}">${esc(r.id)} · ${esc(title(r))} · ${esc(r.name)}</option>`).join('')}</select></div>
+  <div><label>केंद्र पर जमा</label><select id="vf">${fs.map(r=>`<option value="${esc(r.id)}">${esc(r.id)} · ${esc(title(r))}</option>`).join('')}</select></div></div>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="vpick"${ls.length&&fs.length?'':' disabled'}>सत्यापन शुरू करें</button><button class="btn sec" data-tab="lost">नई खोया रिपोर्ट</button></div></div>`;}
+ const l=byId(V.l),f=byId(V.f);if(!l||!f){V=null;return vVerify()}
+ if(V.done)return `<section class="card stack-v" style="max-width:640px"><h2>${f.sub==='person'?'परिवार से मिला दिया गया':'सामान सौंप दिया गया'}</h2>
+  <div class="tag"><div class="qr">${qr('KP27-RCPT:'+f.id+':'+l.id)}</div><div><div class="id">रसीद ${esc(f.id)}</div><div>${esc(title(f))}</div><div class="small">पाने वाले: ${esc(f.hand.to)} · ${esc(f.hand.idType)} xxxx${esc(f.hand.idLast)}<br>अधिकारी: ${esc(f.hand.officer)}${f.hand.sup?' · अनुमति: '+esc(f.hand.sup):''}<br>${esc(fmt(f.hand.at))} · ${esc(kName(f.kendra))}</div></div></div>
+  <p class="small muted">रसीद का SMS ${esc(mask(l.mobile))} पर गया। रजिस्टर में दोनों रिकॉर्ड बंद हो गए।</p><div class="row"><button class="btn" data-act="vreset">अगला सत्यापन</button><button class="btn sec" data-tab="recs">रजिस्टर देखें</button></div></section>`;
+ const val=f.sub==='item'&&VALUABLE.includes(f.cat),m=score(l,f);
+ return `<h2>सत्यापन: ${esc(l.id)} ↔ ${esc(f.id)}</h2><p class="muted">मिलान स्कोर ${m?m.s:0}%। सारे क़दम पूरे होने पर ही "सौंप दें" बटन खुलेगा।</p>
+ <div class="grid" style="margin-top:14px;align-items:start">
+  <div class="stack-v"><section class="card"><p class="small muted">दावेदार की रिपोर्ट</p>${recHtml(l)}</section><section class="card"><p class="small muted">केंद्र पर जमा</p>${recHtml(f)}</section></div>
+  <section class="card"><ol class="steps">
+   <li id="c1"><div><b>मोबाइल OTP</b><p class="small">रिपोर्ट वाले नंबर ${esc(mask(l.mobile))} पर OTP जाएगा। दावेदार अपने फ़ोन में देखकर बताए।</p><div class="row"><button class="btn sec" data-act="otp">${V.otp?'OTP फिर भेजें':'OTP भेजें'}</button><input data-v="otpIn" inputmode="numeric" maxlength="4" placeholder="4 अंक" style="width:120px" value="${esc(V.otpIn||'')}"></div></div></li>
+   <li id="c2"><div>${f.sub==='item'?`<b>गुप्त पहचान पूछें</b><p class="small">दावेदार से पूछें: अंदर क्या है, कोई ख़ास निशान? उसका जवाब इससे मिलाएँ (सिर्फ़ कर्मचारी के लिए):</p><p><mark>${esc(f.secret||'गुप्त विवरण दर्ज नहीं है')}</mark></p><div class="row"><button class="btn sec" data-act="sec" data-ok="1">जवाब मेल खाता है</button><button class="btn red" data-act="sec" data-ok="0">मेल नहीं खाता</button></div><div id="secmsg"></div>`
+     :`<b>पहचान की पुष्टि</b><p class="small">कम से कम एक तरीका चुनें:</p><div class="chips">${[['band','QR बैंड टोकन मिला'],['child','बच्चे/व्यक्ति ने पहचाना'],['photo','परिवार के फ़ोन की फ़ोटो से मिलान']].map(([v,t])=>`<label class="chip"><input type="radio" name="ident" data-v="ident" value="${v}"${V.ident===v?' checked':''}>${t}</label>`).join('')}</div>${l.token&&f.token&&l.token===f.token?'<p class="small">QR टोकन दोनों रिकॉर्ड में एक है।</p>':''}`}</div></li>
+   <li id="c3"><div><b>पहचान पत्र</b><p class="small">पूरा नंबर दर्ज न करें, सिर्फ़ आख़िरी 4 अंक।</p><div class="g2"><select data-v="idType"><option value="">— ID —</option>${['आधार','वोटर ID','ड्राइविंग लाइसेंस','राशन कार्ड','अन्य सरकारी ID'].map(x=>`<option${V.idType===x?' selected':''}>${x}</option>`).join('')}</select><input data-v="idLast" inputmode="numeric" maxlength="4" placeholder="आख़िरी 4 अंक" value="${esc(V.idLast||'')}"></div></div></li>
+   <li id="c4"><div><b>${f.sub==='person'?'पुलिस अधिकारी की मौजूदगी':'सौंपने वाला अधिकारी'}</b><input data-v="officer" placeholder="नाम और बैज नंबर" value="${esc(V.officer||'')}" style="margin-top:6px">${val?`<p class="small" style="margin-top:8px">कीमती सामान है, इसलिए वरिष्ठ अधिकारी की अनुमति भी चाहिए:</p><input data-v="sup" placeholder="वरिष्ठ अधिकारी का नाम" value="${esc(V.sup||'')}">`:''}</div></li>
+   <li id="c5" class="ok"><div><b>सौंपते समय फ़ोटो (वैकल्पिक)</b><input type="file" accept="image/*" data-photo="hand" style="margin-top:6px"><div class="prev" id="prev-hand"></div></div></li>
+  </ol><div class="row" style="margin-top:12px"><button class="btn saf" id="handBtn" data-act="handover" disabled>${f.sub==='person'?'परिवार को सौंपें':'सामान सौंप दें'}</button><button class="btn sec" data-act="vreset">रद्द करें</button></div></section></div>`;
+}
+function gate(){
+ if(!V||V.done)return;const l=byId(V.l),f=byId(V.f);if(!l||!f)return;
+ const c1=!!V.otp&&V.otpIn===V.otp,c2=f.sub==='item'?V.sec===true:!!V.ident,c3=!!V.idType&&/^\d{4}$/.test(V.idLast||''),
+ val=f.sub==='item'&&VALUABLE.includes(f.cat),c4=(V.officer||'').trim().length>2&&(!val||(V.sup||'').trim().length>2);
+ [c1,c2,c3,c4].forEach((ok,i)=>{const e=$('#c'+(i+1));if(e)e.classList.toggle('ok',ok)});
+ const b=$('#handBtn');if(b)b.disabled=!(c1&&c2&&c3&&c4);
+ const sm=$('#secmsg');if(sm)sm.innerHTML=V.sec===false?'<p class="warn">विवरण मेल नहीं खाता। सामान न सौंपें। ज़रूरत हो तो वरिष्ठ अधिकारी को बुलाएँ।</p>':V.sec?'<p class="small">मेल खाता है।</p>':'';
+}
+function vRecs(){
+ return `<h2>रजिस्टर</h2><p class="muted">सभी केंद्रों की एंट्री एक जगह। सामान 7 दिन तक कोई लेने न आए तो उसे थाने के मालखाने भेजें (यह अवधि सुझाव भर है, नियम पुलिस तय करेगी)।</p>
+ <div class="card" style="margin-top:14px"><div class="g2">
+  <div><label>प्रकार</label><select data-r="kind"><option value="">सभी</option><option value="found">मिला</option><option value="lost">खोया रिपोर्ट</option></select></div>
+  <div><label>स्थिति</label><select data-r="status"><option value="">सभी</option><option value="open">खुली / जमा</option><option value="done">बंद / सौंपा</option><option value="thana">थाने भेजा</option></select></div>
+  <div><label>केंद्र</label><select data-r="k"><option value="">सभी</option>${K.map(k=>`<option value="${k.id}">${esc(k.n)}</option>`).join('')}<option value="WEB">ऑनलाइन</option></select></div>
+  <div><label>खोजें</label><input data-r="q" type="search" placeholder="ID, नाम, विवरण"></div></div>
+  <div id="rtable" style="margin-top:12px"></div></div>`;
+}
+function rTable(){
+ const q=R.q.trim().toLowerCase();
+ const rs=S.recs.filter(r=>(!R.kind||r.kind===R.kind)&&(!R.k||r.kendra===R.k)&&(!R.status||(R.status==='open'?['open','stored'].includes(r.status):R.status==='done'?['closed','returned'].includes(r.status):r.status==='thana'))&&(!q||[r.id,r.name,r.desc,r.pname,r.clothes,title(r)].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.time-a.time);
+ $('#rtable').innerHTML=rs.length?`<table class="stack"><thead><tr><th>ID</th><th>प्रकार</th><th>विवरण</th><th>केंद्र</th><th>समय</th><th>स्थिति</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td class="nw">${esc(r.id)}</td><td>${r.kind==='found'?'मिला':'खोया'}</td><td><b>${esc(title(r))}</b><br>${esc(r.desc)}${r.hand?`<br><span class="small muted">सौंपा: ${esc(r.hand.to)}, ${esc(fmt(r.hand.at))}</span>`:''}</td><td>${esc(kName(r.kendra))}</td><td class="nw">${esc(fmt(r.time))}</td><td>${status(r)}</td><td>${r.kind==='found'&&r.sub==='item'&&r.status==='stored'&&Date.now()-r.time>7*24*H?`<button class="btn sec" data-act="thana" data-id="${esc(r.id)}">थाने भेजें</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">कोई रिकॉर्ड नहीं मिला।</p>';
+}
+function vBand(){
+ const b=LAST&&S.bands.find(x=>x.token===LAST);
+ return `<h2>बच्चों का QR बैंड</h2><p class="muted">गेट पर एक मिनट में रजिस्ट्रेशन। बैंड में सिर्फ़ टोकन रहता है, नाम या फ़ोन नंबर नहीं। बच्चा मिलने पर वॉलंटियर टोकन स्कैन करता है और परिवार को सीधे SMS चला जाता है।</p>
+ <div class="grid" style="margin-top:14px;align-items:start">
+  <div class="stack-v">${b?`<div class="tag"><div class="qr">${qr('KP27:'+b.token)}</div><div><div class="id">${esc(b.token)}</div><div class="small">कुंभ खोया-पाया · रजिस्टर्ड बच्चा<br>बैंड पर न नाम, न नंबर</div></div></div>`:''}
+  <form class="card" data-form="band"><h3>नया रजिस्ट्रेशन</h3><div class="g2"><div><label>अभिभावक का नाम</label><input name="parent" required></div><div><label>मोबाइल</label><input name="mobile" required inputmode="tel" pattern="[0-9]{10}" title="10 अंक का नंबर"></div><div><label>बच्चे का नाम</label><input name="child" required></div><div><label>उम्र</label><input name="age" type="number" min="1" max="17" required></div><div><label>लिंग</label><select name="gender"><option value="m">बालक</option><option value="f">बालिका</option></select></div><div><label>गेट</label><input name="gate" value="एंट्री गेट 3"></div></div><div class="row" style="margin-top:14px"><button class="btn saf">बैंड जारी करें</button></div></form></div>
+  <div class="stack-v"><section class="card"><h3>बैंड स्कैन / टोकन जाँचें</h3><p class="small muted">असली ऐप में फ़ोन कैमरे से QR स्कैन होगा; डेमो में टोकन लिखें, जैसे 7Q4-XK9।</p><div class="row"><input id="scan" placeholder="टोकन" style="flex:1 1 160px"><button class="btn" data-act="scan">जाँचें</button></div><div id="scanres" style="margin-top:10px"></div></section>
+  <section class="card"><h3>जारी बैंड (${S.bands.length})</h3><table class="stack"><thead><tr><th>टोकन</th><th>बच्चा</th><th>अभिभावक</th><th>समय</th></tr></thead><tbody>${S.bands.map(x=>`<tr><td class="nw">${esc(x.token)}</td><td>${esc(x.child)}, ${esc(x.age)}</td><td>${esc(x.parent)} · ${esc(mask(x.mobile))}</td><td class="nw">${esc(fmt(x.at))}</td></tr>`).join('')}</tbody></table></section></div></div>`;
+}
+function tokInfo(t){const b=S.bands.find(x=>x.token===String(t||'').trim().toUpperCase());return b?`<div class="okbox"><b>रजिस्टर्ड बच्चा: ${esc(b.child)}, ${esc(b.age)} वर्ष</b><br>अभिभावक ${esc(b.parent)} · ${esc(mask(b.mobile))} (नंबर छिपा है)<div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="balert" data-t="${esc(b.token)}">परिवार को SMS भेजें</button>${S.tab==='band'?`<button type="button" class="btn sec" data-act="breg" data-t="${esc(b.token)}">केंद्र पर दर्ज करें</button>`:''}</div></div>`:'<p class="warn">यह टोकन रजिस्टर में नहीं है।</p>'}
+
+function vPSearch(){
+ const it=S.recs.filter(r=>r.kind==='found'&&r.status==='stored'&&r.sub==='item'&&(!F.pc||r.cat===F.pc)).sort((a,b)=>b.time-a.time);
+ const pp=S.recs.filter(r=>r.kind==='found'&&r.status==='stored'&&r.sub==='person');
+ return `<h2>केंद्रों पर जमा सामान</h2><p class="muted">यहाँ सिर्फ़ सामान्य विवरण दिखता है। अपना सामान लेने के लिए केंद्र पर जाएँ: वहाँ OTP, पहचान पत्र और सामान की गुप्त पहचान से सत्यापन होगा।</p>
+ ${pp.length?`<div class="warn" style="margin-top:12px">${pp.map(r=>`${esc(plabel(r))}, लगभग ${esc(r.age)} वर्ष${r.clothes?', '+esc(r.clothes):''}: ${esc(kName(r.kendra))} पर सुरक्षित`).join('<br>')}</div>`:''}
+ <div class="chips" style="margin:14px 0"><button class="chip" data-act="pc" data-c=""${!F.pc?' style="background:var(--saf);color:#fff"':''}>सभी</button>${CATS.map(([id,n])=>`<button class="chip" data-act="pc" data-c="${id}"${F.pc===id?' style="background:var(--saf);color:#fff"':''}>${ico(id)}${n}</button>`).join('')}</div>
+ <div class="grid">${it.length?it.map(r=>`<div class="card">${recHtml(r,{pub:true})}</div>`).join(''):'<p class="muted">इस श्रेणी में कुछ जमा नहीं है।</p>'}</div>
+ <div class="row" style="margin-top:16px"><span>आपका सामान नहीं दिखा?</span><button class="btn saf" data-tab="preport">खोया दर्ज करें</button></div>`;
+}
+function vPTrack(){return `<h2>अपनी रिपोर्ट देखें</h2><div class="card" style="margin-top:12px;max-width:640px"><label>रिपोर्ट नंबर या मोबाइल नंबर</label><div class="row"><input id="trk" placeholder="जैसे KP2-L-0001 या 9876500021" style="flex:1 1 200px"><button class="btn" data-act="trk">देखें</button></div><div id="trkres" style="margin-top:12px"></div></div>`}
+function vPKendra(){return `<h2>खोया-पाया केंद्र</h2><p class="muted">सभी केंद्र आपस में जुड़े हैं, इसलिए किसी भी केंद्र पर जाकर रिपोर्ट कर सकते हैं। आपात स्थिति में 112 पर कॉल करें।</p><div class="grid" style="margin-top:14px">${K.map(k=>{const c=S.recs.filter(r=>r.kendra===k.id&&r.kind==='found'&&r.status==='stored').length;return `<div class="card"><h3>${esc(k.n)}</h3><p class="small muted">${k.id} · 24 घंटे खुला</p><p>${c} चीज़ें / लोग जमा</p></div>`}).join('')}</div><p class="small muted" style="margin-top:10px">केंद्रों की जगहें सांकेतिक हैं; असली सूची मेला प्रशासन देगा।</p>`}
+
+const VIEWS={dash:vDash,found:vFound,lost:vLost,match:vMatch,verify:vVerify,recs:vRecs,band:vBand,psearch:vPSearch,preport:vLost,ptrack:vPTrack,pkendra:vPKendra};
+function render(){
+ const tabs=TABS[S.role];if(!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+ const M=S.role==='staff'?matches().length:0;
+ $('#tabs').innerHTML=tabs.map(([id,n])=>`<button class="tab" role="tab" data-tab="${id}" aria-selected="${id===S.tab}">${n}${id==='match'&&M?`<b>${M}</b>`:''}</button>`).join('');
+ $('#r-staff').setAttribute('aria-pressed',S.role==='staff');$('#r-public').setAttribute('aria-pressed',S.role==='public');
+ $('#kendra').style.display=S.role==='staff'?'':'none';$('#kendra').value=S.kendra;
+ $('#main').innerHTML=VIEWS[S.tab]();
+ if(S.tab==='recs'){for(const e of document.querySelectorAll('[data-r]'))e.value=R[e.dataset.r];rTable()}
+ if(S.tab==='verify')gate();
+ updSms();save();
+}
+function go(t){S.tab=t;LAST=null;$('#smsbox').open=false;render();window.scrollTo({top:0})}
+
+/* ---------- events ---------- */
+$('#kendra').innerHTML=K.map(k=>`<option value="${k.id}">आपका केंद्र: ${esc(k.n)}</option>`).join('');
+$('#kendra').addEventListener('change',e=>{S.kendra=e.target.value;render();toast('केंद्र बदला: '+kName(S.kendra))});
+$('#r-staff').addEventListener('click',()=>{S.role='staff';S.tab='dash';LAST=null;render()});
+$('#r-public').addEventListener('click',()=>{S.role='public';S.tab='psearch';LAST=null;render()});
+$('#reset').addEventListener('click',()=>{S=seed();V=null;LAST=null;F={};render();toast('डेमो डेटा फिर से शुरू')});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){e.preventDefault();go(t.dataset.tab)}});
+function readPhoto(file,cb){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,360/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.72))};img.onerror=()=>toast('यह फ़ोटो नहीं खुली');img.src=r.result};r.readAsDataURL(file)}
+const main=$('#main');
+const ACT={
+ verify:b=>{V={l:b.dataset.l,f:b.dataset.f};S.tab='verify';render();window.scrollTo({top:0})},
+ vpick:()=>{V={l:$('#vl').value,f:$('#vf').value};render()},
+ vreset:()=>{V=null;render()},
+ otp:()=>{const l=byId(V.l);V.otp=String(1000+Math.floor(Math.random()*9000));sms(l.mobile,`खोया-पाया: सौंपने का OTP ${V.otp} है। इसे सिर्फ़ केंद्र पर कर्मचारी को बताएँ।`);$('#smsbox').open=true;toast('OTP भेजा गया (नीचे SMS पैनल में देखें)');save()},
+ sec:b=>{V.sec=b.dataset.ok==='1';gate()},
+ handover:()=>{const l=byId(V.l),f=byId(V.f),now=Date.now();
+  f.status='returned';f.match=l.id;l.status='closed';l.match=f.id;
+  f.hand={to:l.name,mobile:l.mobile,idType:V.idType,idLast:V.idLast,officer:V.officer.trim(),sup:(V.sup||'').trim(),at:now,photo:V.photo||''};
+  sms(l.mobile,`खोया-पाया: ${f.sub==='person'?'आपके परिजन आपको सौंप दिए गए':'आपका सामान आपको सौंप दिया गया'}। रसीद ${f.id}, ${kName(f.kendra)}, ${fmt(now)}।`);
+  V.done=true;render();toast('सौंपना दर्ज हो गया')},
+ thana:b=>{const r=byId(b.dataset.id);r.status='thana';r.hand={to:'थाना मालखाना',idType:'-',idLast:'-',officer:'',at:Date.now()};save();rTable();toast(r.id+' थाने भेजा गया')},
+ chktok:b=>{const v=b.closest('form').elements.token.value;$('#tokres').innerHTML=tokInfo(v)},
+ scan:()=>{$('#scanres').innerHTML=tokInfo($('#scan').value)},
+ balert:b=>{const x=S.bands.find(y=>y.token===b.dataset.t);sms(x.mobile,`खोया-पाया: आपका बच्चा ${x.child} मिल गया है और ${kName(S.kendra)} केंद्र पर सुरक्षित है। टोकन ${x.token} वाला SMS और पहचान पत्र लेकर आएँ।`);$('#smsbox').open=true;toast('परिवार को SMS भेजा गया')},
+ breg:b=>{const x=S.bands.find(y=>y.token===b.dataset.t);F.pre={sub:'person',token:x.token,age:x.age,gender:x.gender};S.tab='found';LAST=null;render()},
+ copy:b=>{try{navigator.clipboard.writeText(b.dataset.t).then(()=>toast('कॉपी हो गया'),()=>toast('कॉपी नहीं हो पाया'))}catch(e){toast('कॉपी नहीं हो पाया')}},
+ clearlast:()=>{LAST=null;render()},
+ pc:b=>{F.pc=b.dataset.c;render()},
+ trk:()=>{const q=$('#trk').value.trim().toUpperCase();const rs=q?S.recs.filter(r=>r.kind==='lost'&&(r.id===q||r.mobile===q)):[];
+  $('#trkres').innerHTML=rs.length?rs.map(r=>{const best=S.recs.filter(f=>f.kind==='found'&&f.status==='stored').map(f=>score(r,f)).filter(Boolean).reduce((a,m)=>Math.max(a,m.s),0);
+   const st=[['रिपोर्ट दर्ज',true],['संभावित मिलान मिला',r.status==='closed'||best>=60],['सौंपा गया',r.status==='closed']];
+   return `<div class="card" style="margin-top:8px"><b>${esc(r.id)}</b> · ${esc(title(r))} ${status(r)}<ol class="steps" style="margin-top:8px">${st.map(([t,ok])=>`<li class="${ok?'ok':''}"><div>${t}</div></li>`).join('')}</ol>${r.status!=='closed'&&best>=60?'<p class="okbox">आपकी चीज़ से मिलता-जुलता कुछ केंद्र पर है। SMS में दिए केंद्र पर पहचान पत्र लेकर जाएँ।</p>':''}</div>`}).join(''):'<p class="muted">इस नंबर से कोई रिपोर्ट नहीं मिली।</p>'}
+};
+main.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act]){e.preventDefault();ACT[b.dataset.act](b)}});
+const onV=e=>{const k=e.target.dataset.v;if(k&&V){V[k]=e.target.value;gate();return}const r=e.target.dataset.r;if(r){R[r]=e.target.value;rTable()}};
+main.addEventListener('input',onV);main.addEventListener('change',onV);
+main.addEventListener('change',e=>{const k=e.target.dataset.photo;if(!k||!e.target.files[0])return;readPhoto(e.target.files[0],u=>{if(k==='hand'){if(V)V.photo=u}else F['photo_'+k]=u;const p=$('#prev-'+k);if(p)p.innerHTML=`<img src="${u}" alt="फ़ोटो">`})});
+main.addEventListener('submit',e=>{
+ const fm=e.target.closest('form[data-form]');if(!fm)return;e.preventDefault();
+ const d=Object.fromEntries(new FormData(fm).entries()),kind=fm.dataset.form;
+ if(kind==='band'){const ch='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let t;do{t=[0,0,0].map(()=>ch[Math.floor(Math.random()*ch.length)]).join('')+'-'+[0,0,0].map(()=>ch[Math.floor(Math.random()*ch.length)]).join('')}while(S.bands.some(x=>x.token===t));
+  S.bands.unshift({token:t,child:d.child.trim(),age:+d.age,gender:d.gender,parent:d.parent.trim(),mobile:d.mobile.trim(),gate:d.gate,at:Date.now()});
+  sms(d.mobile,`खोया-पाया: ${d.child} का रजिस्ट्रेशन हो गया। बैंड टोकन ${t}। यह SMS संभालकर रखें।`);LAST=t;render();toast('बैंड जारी: '+t);return}
+ const sub=d.sub||'item',t=new Date(d.time).getTime()||Date.now();
+ const r={id:newId(kind),kind,sub,status:kind==='found'?'stored':'open',created:Date.now(),time:t,place:d.place,kendra:S.role==='public'?'WEB':S.kendra,
+  desc:[d.desc.trim(),sub==='item'&&d.brand?d.brand.trim():''].filter(Boolean).join(' · '),name:(d.name||'').trim(),mobile:(d.mobile||'').trim(),photo:F['photo_'+kind]||'',notified:[]};
+ if(sub==='item'){r.cat=d.cat||'other';r.color=d.color||'';if(kind==='found'){r.secret=(d.secret||'').trim();r.rack=VALUABLE.includes(r.cat)?'तिजोरी':'R-'+(1+S.recs.filter(x=>x.kendra===S.kendra).length%12)}}
+ else{r.age=+d.age||0;r.gender=d.gender;r.clothes=(d.clothes||'').trim();r.pname=(d.pname||'').trim();r.token=(d.token||'').trim().toUpperCase()}
+ S.recs.push(r);F['photo_'+kind]='';
+ if(kind==='lost')sms(r.mobile,`खोया-पाया: आपकी रिपोर्ट ${r.id} दर्ज हो गई। मिलान होते ही SMS आएगा।`);
+ if(kind==='found'&&r.sub==='person'&&r.token){const b=S.bands.find(x=>x.token===r.token);if(b)sms(b.mobile,`खोया-पाया: आपका बच्चा ${b.child} ${kName(r.kendra)} केंद्र पर सुरक्षित है। टोकन ${b.token} वाला SMS और पहचान पत्र लेकर आएँ।`)}
+ r._n=notify(r);LAST=r.id;render();delete r._n;save();window.scrollTo({top:0});toast(r.id+' दर्ज हो गया');
+});
+render();
+}
+</script>
+</body>
+</html>

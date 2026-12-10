@@ -1,0 +1,5 @@
+<resources>
+    <color name="launcher_background">#FDF7ED</color>
+    <!-- Same as the Flutter splash screen, so the start does not flash. -->
+    <color name="splash_background">#061D29</color>
+</resources>

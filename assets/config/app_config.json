@@ -1,0 +1,16 @@
+{
+  "_note": "केंद्रों की जगहें सांकेतिक हैं, आधिकारिक नहीं। असली सूची मेला प्रशासन देगा।",
+  "unclaimedDays": 7,
+  "urgentWaitMinutes": 30,
+  "kendras": [
+    {"id": "KP-1", "name": "हर की पौड़ी", "nameEn": "Har Ki Pauri", "lat": 29.9560, "lng": 78.1710},
+    {"id": "KP-2", "name": "हरिद्वार जंक्शन", "nameEn": "Haridwar Junction", "lat": 29.9475, "lng": 78.1590},
+    {"id": "KP-3", "name": "रोडवेज़ बस अड्डा", "nameEn": "Roadways Bus Stand", "lat": 29.9452, "lng": 78.1565},
+    {"id": "KP-4", "name": "मनसा देवी मार्ग", "nameEn": "Mansa Devi Marg", "lat": 29.9585, "lng": 78.1660},
+    {"id": "KP-5", "name": "चंडी देवी", "nameEn": "Chandi Devi", "lat": 29.9345, "lng": 78.1835},
+    {"id": "KP-6", "name": "कनखल", "nameEn": "Kankhal", "lat": 29.9235, "lng": 78.1400},
+    {"id": "KP-7", "name": "पंत द्वीप पार्किंग", "nameEn": "Pant Dweep Parking", "lat": 29.9605, "lng": 78.1775},
+    {"id": "KP-8", "name": "ज्वालापुर स्टेशन", "nameEn": "Jwalapur Station", "lat": 29.9190, "lng": 78.1040},
+    {"id": "KP-9", "name": "त्रिवेणी घाट, ऋषिकेश", "nameEn": "Triveni Ghat, Rishikesh", "lat": 30.1030, "lng": 78.3010}
+  ]
+}

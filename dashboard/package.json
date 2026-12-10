@@ -1,0 +1,30 @@
+{
+  "name": "kumbh-control-room",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prestart": "npm run build",
+    "start": "node server/index.js",
+    "build": "vite build",
+    "operator": "node server/manage.js operator",
+    "walkways": "node server/manage.js walkways",
+    "manage": "node server/manage.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@inquirer/password": "^4.0.0",
+    "express": "^5.1.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.89.0",
+    "mongodb": "^6.19.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "ws": "^8.18.3",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "prettier": "^3.10.2",
+    "vite": "^6.4.0"
+  }
+}
