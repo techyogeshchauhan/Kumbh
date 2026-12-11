@@ -97,6 +97,228 @@ abstract class AppL10n {
     Locale('hi'),
   ];
 
+  /// No description provided for @accountYatriLogin.
+  ///
+  /// In hi, this message translates to:
+  /// **'यात्री साइन इन'**
+  String get accountYatriLogin;
+
+  /// No description provided for @accountStaffLogin.
+  ///
+  /// In hi, this message translates to:
+  /// **'स्टाफ साइन इन'**
+  String get accountStaffLogin;
+
+  /// No description provided for @accountRegister.
+  ///
+  /// In hi, this message translates to:
+  /// **'यात्री खाता बनाएँ'**
+  String get accountRegister;
+
+  /// No description provided for @accountYatriEntry.
+  ///
+  /// In hi, this message translates to:
+  /// **'यात्री साइन इन / पंजीकरण'**
+  String get accountYatriEntry;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In hi, this message translates to:
+  /// **'मेरा खाता'**
+  String get accountTitle;
+
+  /// No description provided for @accountEmail.
+  ///
+  /// In hi, this message translates to:
+  /// **'ईमेल पता'**
+  String get accountEmail;
+
+  /// No description provided for @accountName.
+  ///
+  /// In hi, this message translates to:
+  /// **'पूरा नाम'**
+  String get accountName;
+
+  /// No description provided for @accountPassword.
+  ///
+  /// In hi, this message translates to:
+  /// **'पासवर्ड'**
+  String get accountPassword;
+
+  /// No description provided for @accountShowPassword.
+  ///
+  /// In hi, this message translates to:
+  /// **'पासवर्ड दिखाएँ'**
+  String get accountShowPassword;
+
+  /// No description provided for @accountHidePassword.
+  ///
+  /// In hi, this message translates to:
+  /// **'पासवर्ड छिपाएँ'**
+  String get accountHidePassword;
+
+  /// No description provided for @accountNewPassword.
+  ///
+  /// In hi, this message translates to:
+  /// **'नया पासवर्ड'**
+  String get accountNewPassword;
+
+  /// No description provided for @accountPasswordLength.
+  ///
+  /// In hi, this message translates to:
+  /// **'कम से कम 15 अक्षर रखें।'**
+  String get accountPasswordLength;
+
+  /// No description provided for @accountForgot.
+  ///
+  /// In hi, this message translates to:
+  /// **'पासवर्ड भूल गए?'**
+  String get accountForgot;
+
+  /// No description provided for @accountSend.
+  ///
+  /// In hi, this message translates to:
+  /// **'ईमेल कोड भेजें'**
+  String get accountSend;
+
+  /// No description provided for @accountResendCode.
+  ///
+  /// In hi, this message translates to:
+  /// **'ईमेल कोड फिर भेजें'**
+  String get accountResendCode;
+
+  /// No description provided for @accountSendCodeFirst.
+  ///
+  /// In hi, this message translates to:
+  /// **'पहले इस ईमेल पते पर कोड भेजें।'**
+  String get accountSendCodeFirst;
+
+  /// No description provided for @accountRequestNewCode.
+  ///
+  /// In hi, this message translates to:
+  /// **'नया ईमेल कोड मँगाएँ और फिर प्रयास करें।'**
+  String get accountRequestNewCode;
+
+  /// No description provided for @accountCode.
+  ///
+  /// In hi, this message translates to:
+  /// **'छह अंकों का कोड'**
+  String get accountCode;
+
+  /// No description provided for @accountVerify.
+  ///
+  /// In hi, this message translates to:
+  /// **'कोड सत्यापित करें'**
+  String get accountVerify;
+
+  /// No description provided for @accountCodeSent.
+  ///
+  /// In hi, this message translates to:
+  /// **'पात्र ईमेल पते पर कोड भेजा जाएगा।'**
+  String get accountCodeSent;
+
+  /// No description provided for @accountPhoto.
+  ///
+  /// In hi, this message translates to:
+  /// **'फोटो लें'**
+  String get accountPhoto;
+
+  /// No description provided for @accountRetake.
+  ///
+  /// In hi, this message translates to:
+  /// **'फोटो फिर लें'**
+  String get accountRetake;
+
+  /// No description provided for @accountPhotoRequired.
+  ///
+  /// In hi, this message translates to:
+  /// **'जारी रखने के लिए कैमरे से फोटो लें।'**
+  String get accountPhotoRequired;
+
+  /// No description provided for @accountPhotoError.
+  ///
+  /// In hi, this message translates to:
+  /// **'कैमरा उपलब्ध नहीं है। अनुमति जाँचें और फिर प्रयास करें।'**
+  String get accountPhotoError;
+
+  /// No description provided for @accountSubmit.
+  ///
+  /// In hi, this message translates to:
+  /// **'जारी रखें'**
+  String get accountSubmit;
+
+  /// No description provided for @accountSignOut.
+  ///
+  /// In hi, this message translates to:
+  /// **'साइन आउट'**
+  String get accountSignOut;
+
+  /// No description provided for @accountDone.
+  ///
+  /// In hi, this message translates to:
+  /// **'सहेजा गया। जारी रखने के लिए साइन इन करें।'**
+  String get accountDone;
+
+  /// No description provided for @accountError.
+  ///
+  /// In hi, this message translates to:
+  /// **'अनुरोध पूरा नहीं हुआ। विवरण जाँचें और फिर प्रयास करें।'**
+  String get accountError;
+
+  /// No description provided for @accountUnavailable.
+  ///
+  /// In hi, this message translates to:
+  /// **'खाता सेवा उपलब्ध नहीं है। ऑनलाइन होने पर फिर प्रयास करें।'**
+  String get accountUnavailable;
+
+  /// No description provided for @accountThrottle.
+  ///
+  /// In hi, this message translates to:
+  /// **'बहुत अधिक प्रयास हुए। कुछ देर बाद प्रयास करें।'**
+  String get accountThrottle;
+
+  /// No description provided for @accountSetup.
+  ///
+  /// In hi, this message translates to:
+  /// **'यह कुंजी अपने ऑथेंटिकेटर ऐप में जोड़ें और उसका मौजूदा कोड भरें।'**
+  String get accountSetup;
+
+  /// No description provided for @accountCentral.
+  ///
+  /// In hi, this message translates to:
+  /// **'केंद्रीय स्टाफ खाता'**
+  String get accountCentral;
+
+  /// No description provided for @accountShift.
+  ///
+  /// In hi, this message translates to:
+  /// **'ड्यूटी का स्थान साझा करें'**
+  String get accountShift;
+
+  /// No description provided for @accountShiftExplain.
+  ///
+  /// In hi, this message translates to:
+  /// **'साझा करना चालू होने पर अधिकृत कर्मचारी आपका लाइव स्थान देख सकते हैं। आप किसी भी समय साझा करना रोक सकते हैं।'**
+  String get accountShiftExplain;
+
+  /// No description provided for @accountWorkspace.
+  ///
+  /// In hi, this message translates to:
+  /// **'केंद्र कार्यक्षेत्र खोलें'**
+  String get accountWorkspace;
+
+  /// No description provided for @accountAndroid.
+  ///
+  /// In hi, this message translates to:
+  /// **'लाइव स्थान साझा करना एंड्रॉइड ऐप में उपलब्ध है।'**
+  String get accountAndroid;
+
+  /// No description provided for @accountProfilePhotoNotice.
+  ///
+  /// In hi, this message translates to:
+  /// **'आपकी पंजीकरण फोटो अधिकृत सुपर एडमिन देख सकते हैं। साइन इन की फोटो जाँच के बाद हटा दी जाती है।'**
+  String get accountProfilePhotoNotice;
+
   /// No description provided for @centreOverview.
   ///
   /// In hi, this message translates to:
@@ -139,12 +361,6 @@ abstract class AppL10n {
   /// **'ऑपरेटर गतिविधि'**
   String get accessLog;
 
-  /// No description provided for @controlRoom.
-  ///
-  /// In hi, this message translates to:
-  /// **'नियंत्रण कक्ष'**
-  String get controlRoom;
-
   /// No description provided for @operatorName.
   ///
   /// In hi, this message translates to:
@@ -156,12 +372,6 @@ abstract class AppL10n {
   /// In hi, this message translates to:
   /// **'पासफ़्रेज़'**
   String get passphrase;
-
-  /// No description provided for @signInControl.
-  ///
-  /// In hi, this message translates to:
-  /// **'नियंत्रण कक्ष में प्रवेश करें'**
-  String get signInControl;
 
   /// No description provided for @signOutControl.
   ///
@@ -322,7 +532,7 @@ abstract class AppL10n {
   /// No description provided for @liveUnverifiedDirectory.
   ///
   /// In hi, this message translates to:
-  /// **'नियंत्रण कक्ष से जुड़ी सूची · असत्यापित प्रवेश'**
+  /// **'केंद्र सूची · प्रवेश का सत्यापन बाकी है'**
   String get liveUnverifiedDirectory;
 
   /// No description provided for @nearestWalk.
@@ -394,7 +604,7 @@ abstract class AppL10n {
   /// No description provided for @shareExplain.
   ///
   /// In hi, this message translates to:
-  /// **'क्या इस फ़ोन का स्थान 30 मिनट के लिए अधिकृत नियंत्रण कक्ष ऑपरेटरों से साझा करें? आप कभी भी बंद कर सकते हैं। मार्ग के लिए साझा करना ज़रूरी नहीं है।'**
+  /// **'क्या इस फ़ोन का स्थान 30 मिनट के लिए अधिकृत कर्मचारियों से साझा करें? आप कभी भी बंद कर सकते हैं। मार्ग के लिए साझा करना ज़रूरी नहीं है।'**
   String get shareExplain;
 
   /// No description provided for @stopLocation.
@@ -646,7 +856,7 @@ abstract class AppL10n {
   /// No description provided for @footerNote.
   ///
   /// In hi, this message translates to:
-  /// **'खोया-पाया रिकॉर्ड और डेमो SMS इसी उपकरण पर रहते हैं। मार्ग बताने के लिए सेवा आपके शुरुआती स्थान का उपयोग करती है। लाइव स्थान साझा करने पर नियंत्रण कक्ष के ऑपरेटर आपका स्थान देख सकते हैं।'**
+  /// **'खोया-पाया रिकॉर्ड और डेमो SMS इसी उपकरण पर रहते हैं। मार्ग बताने के लिए सेवा आपके शुरुआती स्थान का उपयोग करती है। लाइव स्थान साझा करने पर अधिकृत कर्मचारी आपका स्थान देख सकते हैं।'**
   String get footerNote;
 
   /// No description provided for @resetDemo.

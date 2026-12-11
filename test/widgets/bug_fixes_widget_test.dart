@@ -347,15 +347,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('थाने भेजें').last);
       await tester.pumpAndSettle();
-      final l = tester.element(find.byType(Scaffold).first).l;
+      final scaffoldEl = tester.element(find.byType(Scaffold).first);
+      final l = scaffoldEl.l;
       expect(find.text('थाने भेजें'), findsNothing);
       expect(find.text(l.statusThana), findsOneWidget);
-      final moved = await tester.runAsync(
-        () async => (await repo.watchRecs().first).singleWhere(
-          (r) => r.id == 'KP3-F-0001',
-        ),
-      );
-      expect(moved?.status, RecStatus.thana);
+      final moved = ProviderScope.containerOf(
+        scaffoldEl,
+      ).read(recsProvider).singleWhere((r) => r.id == 'KP3-F-0001');
+      expect(moved.status, RecStatus.thana);
       expect(tester.takeException(), isNull);
     },
   );

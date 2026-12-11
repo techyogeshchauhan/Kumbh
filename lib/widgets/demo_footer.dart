@@ -58,10 +58,11 @@ class DemoFooter extends ConsumerWidget {
         ),
       ),
       Muted(context.l.footerNote),
-      RedButton(
-        label: context.l.resetDemo,
-        onPressed: () => _reset(context, ref),
-      ),
+      if (!ref.read(sessionProvider.notifier).secure)
+        RedButton(
+          label: context.l.resetDemo,
+          onPressed: () => _reset(context, ref),
+        ),
     ],
   );
 }

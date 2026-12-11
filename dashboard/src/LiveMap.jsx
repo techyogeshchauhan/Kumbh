@@ -11,7 +11,12 @@ function createMarker(layer, p, css, content, label, action) {
   const mark = L.marker([p.lat, p.lng], {
     title: label,
     alt: label,
-    icon: L.divIcon({ className: "pin-box", html: badge, iconSize: [30, 30], iconAnchor: [15, 15] }),
+    icon: L.divIcon({
+      className: "pin-box",
+      html: badge,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+    }),
   })
     .bindTooltip(tooltip)
     .addTo(layer);
@@ -39,13 +44,23 @@ export default function LiveMap({
   callbacks.current = { onView, select, edit };
 
   useEffect(() => {
-    const m = L.map(el.current, { zoomControl: false }).setView([29.955, 78.165], 12);
+    const m = L.map(el.current, { zoomControl: false }).setView(
+      [29.955, 78.165],
+      12,
+    );
     map.current = m;
     L.control.zoom({ position: "topright" }).addTo(m);
-    L.tileLayer(import.meta.env.VITE_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-    }).addTo(m);
+    L.tileLayer(
+      import.meta.env.VITE_TILE_URL ||
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        // OpenStreetMap requires the requesting site's origin for browser tiles.
+        referrerPolicy: "strict-origin",
+        attribution:
+          '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+      },
+    ).addTo(m);
     centreLayer.current = L.layerGroup().addTo(m);
     liveLayer.current = L.layerGroup().addTo(m);
     function view() {
@@ -72,7 +87,10 @@ export default function LiveMap({
   }, []);
 
   useEffect(() => {
-    if (focus) map.current?.setView([focus.lat, focus.lng], focus.zoom ?? 16, { animate: false });
+    if (focus)
+      map.current?.setView([focus.lat, focus.lng], focus.zoom ?? 16, {
+        animate: false,
+      });
   }, [focus]);
 
   const selected = feed?.sessions.find((s) => s.code === follow);
@@ -86,7 +104,9 @@ export default function LiveMap({
     if (!selected) return;
     if (lastFollow.current !== follow) {
       lastFollow.current = follow;
-      m.setView([selected.lat, selected.lng], Math.max(m.getZoom(), 16), { animate: false });
+      m.setView([selected.lat, selected.lng], Math.max(m.getZoom(), 16), {
+        animate: false,
+      });
     } else {
       m.panTo([selected.lat, selected.lng], { animate: false });
     }
@@ -118,8 +138,14 @@ export default function LiveMap({
       );
     }
     for (const s of feed?.sessions ?? []) {
-      createMarker(layer, s, s.stale ? "closed" : "yatri", "●", s.code, () =>
-        callbacks.current.select?.(s.code),
+      createMarker(
+        layer,
+        s,
+        (s.role === "central_staff" ? "staff-location" : "yatri") +
+          (s.stale ? " stale-location" : ""),
+        s.role === "central_staff" ? "◆" : "●",
+        s.displayName || s.code,
+        () => callbacks.current.select?.(s.code),
       );
     }
     if (selected) {
@@ -130,7 +156,8 @@ export default function LiveMap({
         fillOpacity: 0.12,
       }).addTo(layer);
     }
-    if (trail.length > 1) L.polyline(trail, { color: "#166e86", weight: 3 }).addTo(layer);
+    if (trail.length > 1)
+      L.polyline(trail, { color: "#166e86", weight: 3 }).addTo(layer);
   }, [feed, selected, t, trail]);
 
   return <div className="map" ref={el} aria-label={t.liveMap} />;

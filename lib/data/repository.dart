@@ -95,6 +95,7 @@ class KendraRepository {
     required this.photos,
     required this.config,
     this.now = DateTime.now,
+    this.requireStaffIdentity = false,
   }) : _kendras = config.kendras,
        labels = Labels(Language.hi, config.kendras);
 
@@ -102,6 +103,29 @@ class KendraRepository {
   final PhotoStore photos;
   final AppConfig config;
   final DateTime Function() now;
+  final bool requireStaffIdentity;
+  Set<String> _caseAssignments = {};
+  DateTime? _caseAccessUntil;
+
+  void setCaseAccess(Set<String> assignments) {
+    _caseAssignments = Set.unmodifiable(assignments);
+    _caseAccessUntil = now().add(const Duration(seconds: 45));
+  }
+
+  bool get _hasCaseAccess =>
+      _caseAssignments.isNotEmpty &&
+      (_caseAccessUntil?.isAfter(now()) ?? false);
+
+  void _requireCaseAccess([String? kendra]) {
+    if (!requireStaffIdentity) return;
+    if (!_hasCaseAccess ||
+        (kendra != null &&
+            kendra != webKendra &&
+            !_caseAssignments.contains(kendra))) {
+      throw const NotAllowed('staff access required for this kendra');
+    }
+  }
+
   KendraDirectory _kendras;
   final _kendrasStream = StreamController<KendraDirectory>.broadcast();
 
@@ -212,27 +236,97 @@ class KendraRepository {
 
   // ---------------------------------------------------------------- reading
 
-  Stream<List<Rec>> watchRecs() => _recsInOrder().watch();
+  Stream<List<Rec>> watchRecs() => _recsInOrder().watch().map((rows) {
+    if (!requireStaffIdentity) return rows;
+    if (_hasCaseAccess) {
+      return rows
+          .where(
+            (r) => r.kendra == webKendra || _caseAssignments.contains(r.kendra),
+          )
+          .toList();
+    }
+    return rows
+        .map(
+          (r) => Rec(
+            id: r.id,
+            kind: r.kind,
+            sub: r.sub,
+            status: r.status,
+            time: r.time,
+            created: r.created,
+            place: r.place,
+            kendra: r.kendra,
+            desc: r.desc,
+            cat: r.cat,
+            color: r.color,
+            age: r.age,
+            gender: r.gender,
+            clothes: r.clothes,
+            mobile: r.kind == RecKind.lost ? r.mobile : null,
+            photoPath: r.isFound && !r.isPerson ? r.photoPath : null,
+          ),
+        )
+        .toList();
+  });
 
   Stream<List<Band>> watchBands() =>
-      (db.select(db.bands)..orderBy([(b) => OrderingTerm.desc(b.at)])).watch();
+      (db.select(db.bands)..orderBy([(b) => OrderingTerm.desc(b.at)]))
+          .watch()
+          .asyncMap((rows) async {
+            if (!requireStaffIdentity) return rows;
+            if (!_hasCaseAccess) return <Band>[];
+            return [
+              for (final band in rows)
+                if (_caseAssignments.contains(
+                  await db.setting('band.kendra.${band.token}'),
+                ))
+                  band,
+            ];
+          });
 
   Stream<List<SmsLog>> watchSms() =>
       (db.select(db.smsLogs)
             ..orderBy([(s) => OrderingTerm.desc(s.id)])
             ..limit(_smsShown))
-          .watch();
+          .watch()
+          .map((rows) {
+            if (!requireStaffIdentity) return rows;
+            return rows.where((log) {
+              final id = log.reportId;
+              if (id == null) return false;
+              if (id.startsWith('$webKendra-')) return true;
+              return _hasCaseAccess &&
+                  _caseAssignments.any(
+                    (kendra) => id.startsWith('${kendra.replaceAll('-', '')}-'),
+                  );
+            }).toList();
+          });
 
   /// Order of registration.
   SimpleSelectStatement<$RecsTable, Rec> _recsInOrder() =>
       db.select(db.recs)..orderBy([(r) => OrderingTerm.asc(r.rowId)]);
 
-  Future<Rec> _rec(String id) =>
-      (db.select(db.recs)..where((r) => r.id.equals(id))).getSingle();
+  Future<Rec> _rec(String id) async {
+    _requireCaseAccess();
+    final rec = await (db.select(
+      db.recs,
+    )..where((r) => r.id.equals(id))).getSingle();
+    _requireCaseAccess(rec.kendra);
+    return rec;
+  }
 
-  Future<Band?> _band(String token) => (db.select(
-    db.bands,
-  )..where((b) => b.token.equals(token))).getSingleOrNull();
+  Future<Band?> _band(String token) async {
+    if (requireStaffIdentity &&
+        (!_hasCaseAccess ||
+            !_caseAssignments.contains(
+              await db.setting('band.kendra.$token'),
+            ))) {
+      return null;
+    }
+    return (db.select(
+      db.bands,
+    )..where((b) => b.token.equals(token))).getSingleOrNull();
+  }
 
   // ---------------------------------------------------------------- writing
 
@@ -242,6 +336,10 @@ class KendraRepository {
   Future<(Rec, int)> register(RecDraft d, {required String kendra}) async {
     final isItem = d.sub == RecSub.item;
     final isFound = d.kind == RecKind.found;
+    if (isFound || kendra != webKendra) _requireCaseAccess(kendra);
+    if (requireStaffIdentity && isFound && kendra == webKendra) {
+      throw const NotAllowed('found cases require an assigned kendra');
+    }
     final mobile = d.mobile.trim().isEmpty ? null : phone(d.mobile);
     if (!isFound && mobile == null) {
       throw const FormatException('a lost report needs a mobile number');
@@ -300,7 +398,16 @@ class KendraRepository {
             );
           }
         }
-        return (rec, await _notifyMatches(rec, all));
+        final matchable = requireStaffIdentity && kendra != webKendra
+            ? all
+                  .where(
+                    (r) =>
+                        r.kendra == webKendra ||
+                        _caseAssignments.contains(r.kendra),
+                  )
+                  .toList()
+            : all;
+        return (rec, await _notifyMatches(rec, matchable));
       });
     } catch (_) {
       if (photoPath != null) await photos.delete(photoPath);
@@ -447,31 +554,48 @@ class KendraRepository {
     );
   });
 
-  Future<Band> issueBand(BandDraft d) => db.transaction(() async {
-    final issued = await db.select(db.bands).map((b) => b.token).get();
-    final band = Band(
-      token: newBandToken(issued.toSet()),
-      child: _clean(d.child),
-      age: d.age,
-      gender: d.gender,
-      parent: _clean(d.parent),
-      mobile: phone(d.mobile),
-      gate: _clean(d.gate),
-      at: now(),
-    );
-    await db.into(db.bands).insert(band.toInsertable());
-    await _sms(band.mobile, labels.l.smsBandIssued(band.child, band.token));
-    return band;
-  });
+  Future<Band> issueBand(BandDraft d, {String? kendra}) =>
+      db.transaction(() async {
+        _requireCaseAccess(kendra);
+        if (requireStaffIdentity && (kendra == null || kendra == webKendra)) {
+          throw const NotAllowed('wristbands require an assigned kendra');
+        }
+        final issued = await db.select(db.bands).map((b) => b.token).get();
+        final band = Band(
+          token: newBandToken(issued.toSet()),
+          child: _clean(d.child),
+          age: d.age,
+          gender: d.gender,
+          parent: _clean(d.parent),
+          mobile: phone(d.mobile),
+          gate: _clean(d.gate),
+          at: now(),
+        );
+        await db.into(db.bands).insert(band.toInsertable());
+        if (kendra != null) {
+          await db.putSetting('band.kendra.${band.token}', kendra);
+        }
+        await _sms(band.mobile, labels.l.smsBandIssued(band.child, band.token));
+        return band;
+      });
 
   /// Tells the parents that their child is safe at [kendra].
-  Future<void> alertFamily(Band band, {required String kendra}) => _sms(
-    band.mobile,
-    labels.l.smsBandAlert(band.child, labels.kendra(kendra), band.token),
-  );
+  Future<void> alertFamily(Band band, {required String kendra}) async {
+    _requireCaseAccess(kendra);
+    if (requireStaffIdentity && await _band(band.token) == null) {
+      throw const NotAllowed('wristband workspace access required');
+    }
+    await _sms(
+      band.mobile,
+      labels.l.smsBandAlert(band.child, labels.kendra(kendra), band.token),
+    );
+  }
 
   /// Back to the sample data: removes every record, message and photo.
   Future<void> reset() async {
+    if (requireStaffIdentity) {
+      throw const NotAllowed('reset is available in demo mode');
+    }
     await db.transaction(_restoreSeed);
     await photos.deleteAll();
   }

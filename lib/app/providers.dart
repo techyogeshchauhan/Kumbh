@@ -21,7 +21,8 @@ final _kendrasStreamProvider = StreamProvider<KendraDirectory>(
 
 final kendrasProvider = Provider<KendraDirectory>(
   (ref) =>
-      ref.watch(_kendrasStreamProvider).value ?? ref.watch(repoProvider).kendras,
+      ref.watch(_kendrasStreamProvider).value ??
+      ref.watch(repoProvider).kendras,
 );
 
 final labelsProvider = Provider<Labels>(
@@ -35,22 +36,25 @@ final configProvider = Provider<AppConfig>(
   (ref) => ref.watch(repoProvider).config,
 );
 
-final recsStreamProvider = StreamProvider<List<Rec>>(
-  (ref) => ref.watch(repoProvider).watchRecs(),
-);
+final recsStreamProvider = StreamProvider<List<Rec>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.account?.assignments.join(',')));
+  return ref.watch(repoProvider).watchRecs();
+});
 
 /// The whole register. Staff screens only.
 final recsProvider = Provider<List<Rec>>(
   (ref) => ref.watch(recsStreamProvider).value ?? const [],
 );
 
-final bandsProvider = StreamProvider<List<Band>>(
-  (ref) => ref.watch(repoProvider).watchBands(),
-);
+final bandsProvider = StreamProvider<List<Band>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.account?.assignments.join(',')));
+  return ref.watch(repoProvider).watchBands();
+});
 
-final smsProvider = StreamProvider<List<SmsLog>>(
-  (ref) => ref.watch(repoProvider).watchSms(),
-);
+final smsProvider = StreamProvider<List<SmsLog>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.account?.assignments.join(',')));
+  return ref.watch(repoProvider).watchSms();
+});
 
 /// Messages a pilgrim may see in the demo: those about reports filed in
 /// pilgrim mode. Band messages name a found child, so they stay out.
@@ -62,9 +66,9 @@ final publicSmsProvider = Provider<List<SmsLog>>(
 );
 
 final candidatesProvider = Provider<List<MatchPair>>(
-  (ref) => MatchEngine(
-    ref.watch(kendrasProvider),
-  ).candidates(ref.watch(recsProvider)),
+  (ref) =>
+      MatchEngine(ref.watch(kendrasProvider))
+          .candidates(ref.watch(recsProvider)),
 );
 
 /// What pilgrims see: already stripped of everything private.

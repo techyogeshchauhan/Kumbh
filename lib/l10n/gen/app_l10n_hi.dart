@@ -10,6 +10,125 @@ class AppL10nHi extends AppL10n {
   AppL10nHi([String locale = 'hi']) : super(locale);
 
   @override
+  String get accountYatriLogin => 'यात्री साइन इन';
+
+  @override
+  String get accountStaffLogin => 'स्टाफ साइन इन';
+
+  @override
+  String get accountRegister => 'यात्री खाता बनाएँ';
+
+  @override
+  String get accountYatriEntry => 'यात्री साइन इन / पंजीकरण';
+
+  @override
+  String get accountTitle => 'मेरा खाता';
+
+  @override
+  String get accountEmail => 'ईमेल पता';
+
+  @override
+  String get accountName => 'पूरा नाम';
+
+  @override
+  String get accountPassword => 'पासवर्ड';
+
+  @override
+  String get accountShowPassword => 'पासवर्ड दिखाएँ';
+
+  @override
+  String get accountHidePassword => 'पासवर्ड छिपाएँ';
+
+  @override
+  String get accountNewPassword => 'नया पासवर्ड';
+
+  @override
+  String get accountPasswordLength => 'कम से कम 15 अक्षर रखें।';
+
+  @override
+  String get accountForgot => 'पासवर्ड भूल गए?';
+
+  @override
+  String get accountSend => 'ईमेल कोड भेजें';
+
+  @override
+  String get accountResendCode => 'ईमेल कोड फिर भेजें';
+
+  @override
+  String get accountSendCodeFirst => 'पहले इस ईमेल पते पर कोड भेजें।';
+
+  @override
+  String get accountRequestNewCode => 'नया ईमेल कोड मँगाएँ और फिर प्रयास करें।';
+
+  @override
+  String get accountCode => 'छह अंकों का कोड';
+
+  @override
+  String get accountVerify => 'कोड सत्यापित करें';
+
+  @override
+  String get accountCodeSent => 'पात्र ईमेल पते पर कोड भेजा जाएगा।';
+
+  @override
+  String get accountPhoto => 'फोटो लें';
+
+  @override
+  String get accountRetake => 'फोटो फिर लें';
+
+  @override
+  String get accountPhotoRequired => 'जारी रखने के लिए कैमरे से फोटो लें।';
+
+  @override
+  String get accountPhotoError =>
+      'कैमरा उपलब्ध नहीं है। अनुमति जाँचें और फिर प्रयास करें।';
+
+  @override
+  String get accountSubmit => 'जारी रखें';
+
+  @override
+  String get accountSignOut => 'साइन आउट';
+
+  @override
+  String get accountDone => 'सहेजा गया। जारी रखने के लिए साइन इन करें।';
+
+  @override
+  String get accountError =>
+      'अनुरोध पूरा नहीं हुआ। विवरण जाँचें और फिर प्रयास करें।';
+
+  @override
+  String get accountUnavailable =>
+      'खाता सेवा उपलब्ध नहीं है। ऑनलाइन होने पर फिर प्रयास करें।';
+
+  @override
+  String get accountThrottle =>
+      'बहुत अधिक प्रयास हुए। कुछ देर बाद प्रयास करें।';
+
+  @override
+  String get accountSetup =>
+      'यह कुंजी अपने ऑथेंटिकेटर ऐप में जोड़ें और उसका मौजूदा कोड भरें।';
+
+  @override
+  String get accountCentral => 'केंद्रीय स्टाफ खाता';
+
+  @override
+  String get accountShift => 'ड्यूटी का स्थान साझा करें';
+
+  @override
+  String get accountShiftExplain =>
+      'साझा करना चालू होने पर अधिकृत कर्मचारी आपका लाइव स्थान देख सकते हैं। आप किसी भी समय साझा करना रोक सकते हैं।';
+
+  @override
+  String get accountWorkspace => 'केंद्र कार्यक्षेत्र खोलें';
+
+  @override
+  String get accountAndroid =>
+      'लाइव स्थान साझा करना एंड्रॉइड ऐप में उपलब्ध है।';
+
+  @override
+  String get accountProfilePhotoNotice =>
+      'आपकी पंजीकरण फोटो अधिकृत सुपर एडमिन देख सकते हैं। साइन इन की फोटो जाँच के बाद हटा दी जाती है।';
+
+  @override
   String get centreOverview => 'केंद्र की स्थिति';
 
   @override
@@ -31,16 +150,10 @@ class AppL10nHi extends AppL10n {
   String get accessLog => 'ऑपरेटर गतिविधि';
 
   @override
-  String get controlRoom => 'नियंत्रण कक्ष';
-
-  @override
   String get operatorName => 'ऑपरेटर का नाम';
 
   @override
   String get passphrase => 'पासफ़्रेज़';
-
-  @override
-  String get signInControl => 'नियंत्रण कक्ष में प्रवेश करें';
 
   @override
   String get signOutControl => 'साइन आउट करें';
@@ -123,7 +236,7 @@ class AppL10nHi extends AppL10n {
 
   @override
   String get liveUnverifiedDirectory =>
-      'नियंत्रण कक्ष से जुड़ी सूची · असत्यापित प्रवेश';
+      'केंद्र सूची · प्रवेश का सत्यापन बाकी है';
 
   @override
   String get nearestWalk => 'पैदल निकटतम खुला केंद्र';
@@ -167,7 +280,7 @@ class AppL10nHi extends AppL10n {
 
   @override
   String get shareExplain =>
-      'क्या इस फ़ोन का स्थान 30 मिनट के लिए अधिकृत नियंत्रण कक्ष ऑपरेटरों से साझा करें? आप कभी भी बंद कर सकते हैं। मार्ग के लिए साझा करना ज़रूरी नहीं है।';
+      'क्या इस फ़ोन का स्थान 30 मिनट के लिए अधिकृत कर्मचारियों से साझा करें? आप कभी भी बंद कर सकते हैं। मार्ग के लिए साझा करना ज़रूरी नहीं है।';
 
   @override
   String get stopLocation => 'स्थान साझा करना बंद करें';
@@ -296,7 +409,7 @@ class AppL10nHi extends AppL10n {
 
   @override
   String get footerNote =>
-      'खोया-पाया रिकॉर्ड और डेमो SMS इसी उपकरण पर रहते हैं। मार्ग बताने के लिए सेवा आपके शुरुआती स्थान का उपयोग करती है। लाइव स्थान साझा करने पर नियंत्रण कक्ष के ऑपरेटर आपका स्थान देख सकते हैं।';
+      'खोया-पाया रिकॉर्ड और डेमो SMS इसी उपकरण पर रहते हैं। मार्ग बताने के लिए सेवा आपके शुरुआती स्थान का उपयोग करती है। लाइव स्थान साझा करने पर अधिकृत कर्मचारी आपका स्थान देख सकते हैं।';
 
   @override
   String get resetDemo => 'डेमो डेटा फिर से शुरू करें';

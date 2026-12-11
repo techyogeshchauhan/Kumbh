@@ -31,7 +31,8 @@ class SharingService : Service() {
         @Volatile var status: Map<String, Any> = mapOf("state" to "off")
         private fun prefs(c: Context) = c.getSharedPreferences("location_session", Context.MODE_PRIVATE)
 
-        fun hasPendingRevocation(c: Context): Boolean = prefs(c).getString("token", null) != null
+        fun hasPendingRevocation(c: Context): Boolean =
+            prefs(c).contains("token") || AccountStorage(c).readValue("share") != null
 
         private fun request(base: String, path: String, method: String, token: String, body: JSONObject? = null): JSONObject {
             val cleanBase = base.trimEnd('/')
@@ -56,11 +57,13 @@ class SharingService : Service() {
         private class ApiError(val code: Int) : Exception()
         private fun revoke(c: Context): Boolean {
             val store = prefs(c)
-            val token = store.getString("token", null) ?: return true
+            val secure = AccountStorage(c)
+            val token = secure.readValue("share") ?: store.getString("token", null) ?: return true
             try {
                 if (System.currentTimeMillis() < store.getLong("expires", 0))
                     request(store.getString("base", "")!!, "", "DELETE", token)
                 store.edit().clear().commit()
+                secure.writeValue("share", null)
                 return true
             } catch (_: Exception) { return false }
         }
@@ -107,7 +110,7 @@ class SharingService : Service() {
 
     private fun notification(): Notification {
         val manager = getSystemService(NotificationManager::class.java)
-        val title = if (hindi) "नियंत्रण कक्ष से स्थान साझा हो रहा है" else "Sharing location with the control room"
+        val title = if (hindi) "लाइव स्थान साझा हो रहा है" else "Live location sharing is on"
         if (Build.VERSION.SDK_INT >= 26)
             manager.createNotificationChannel(NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -150,11 +153,20 @@ class SharingService : Service() {
                         store.edit().clear().commit()
                     }
                     if (ended) throw IllegalStateException()
-                    val result = request(base, "", "POST", "")
+                    val granted = intent.getStringExtra("grant")
+                    val result = if (granted == null) request(base, "", "POST", "") else JSONObject()
+                        .put("token", granted)
+                        .put("code", intent.getStringExtra("code"))
+                        .put("expires", intent.getDoubleExtra("expires", 0.0))
                     token = result.getString("token")
                     code = result.getString("code")
                     expires = (1000 * result.getDouble("expires")).toLong()
-                    store.edit().putString("base", base).putString("token", token).putLong("expires", expires).commit()
+                    store.edit().putString("base", base).putLong("expires", expires).commit()
+                    AccountStorage(this).writeValue("share", token)
+                    if (ended) {
+                        if (!revoke(this)) scheduleRevocation(this)
+                        return@execute
+                    }
                     cancelRevocation(this)
                     main.post {
                         if (!ended) {
@@ -175,7 +187,10 @@ class SharingService : Service() {
             if (System.currentTimeMillis() >= expires) { finish("ended"); return }
             io.execute {
                 val state = try { transmit() } catch (e: ApiError) {
-                    if (e.code == 410) { main.post { finish("ended") }; return@execute }
+                    if (e.code == 401 || e.code == 403 || e.code == 410) {
+                        main.post { finish("ended") }
+                        return@execute
+                    }
                     "delayed"
                 } catch (_: Exception) { "delayed" }
                 main.post {

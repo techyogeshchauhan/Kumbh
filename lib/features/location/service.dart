@@ -29,8 +29,6 @@ class RoomApi {
 
   static Uri uri(String path) => Uri.parse('$root/api/$path');
 
-  static Uri page(String path) => Uri.parse('$root/$path');
-
   static Future<Json> call(
     String path, {
     String method = 'GET',
@@ -40,6 +38,7 @@ class RoomApi {
     final client = http.Client();
     try {
       final request = http.Request(method, uri(path));
+      if (method != 'GET') request.headers['X-Kumbh-Request'] = '1';
       if (token != null) request.headers['Authorization'] = 'Bearer $token';
       if (data != null) {
         request.headers['Content-Type'] = 'application/json';

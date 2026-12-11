@@ -112,7 +112,12 @@ button.primary {
 .photo {
   border-radius: 20px;
   background:
-    linear-gradient(180deg, rgba(9, 37, 42, 0.65), rgba(8, 36, 41, 0.02) 40%, rgba(7, 34, 39, 0.88)),
+    linear-gradient(
+      180deg,
+      rgba(9, 37, 42, 0.65),
+      rgba(8, 36, 41, 0.02) 40%,
+      rgba(7, 34, 39, 0.88)
+    ),
     url("/brand/ghat.webp") center/cover;
   display: flex;
   flex-direction: column;
@@ -621,4 +626,130 @@ td {
   .legend {
     gap: 8px;
   }
+}
+.account-signin,
+.account-splash {
+  display: grid;
+  place-items: center;
+  padding: clamp(18px, 5vw, 60px);
+}
+.account-inner {
+  width: min(100%, 420px);
+}
+.account-heading,
+.account-links,
+.role-counts,
+.people-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.account-heading {
+  justify-content: space-between;
+}
+.account-form {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+}
+.account-form label {
+  display: grid;
+  gap: 6px;
+}
+.account-form input,
+.account-form select,
+.people-filter input,
+.people-filter select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b7cbd0;
+  border-radius: 8px;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+}
+.account-form .inline-check {
+  display: flex;
+  align-items: center;
+}
+.inline-check input {
+  width: auto;
+}
+.account-links {
+  margin-top: 16px;
+}
+.account-links a,
+.account-links button,
+.people-table button,
+.role-counts button {
+  color: #0d5e78;
+  background: white;
+  border: 1px solid #c3d7db;
+  border-radius: 8px;
+  padding: 8px 12px;
+  text-decoration: none;
+}
+.account-links button:disabled,
+.people-table button:disabled {
+  opacity: 0.55;
+}
+.account-error {
+  color: #a52630;
+}
+.setup-key {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.role-counts {
+  margin: 12px 0;
+}
+.people {
+  background: white;
+  border: 1px solid #d7e3e5;
+  border-radius: 14px;
+}
+.people-filter {
+  margin: 14px 0;
+}
+.people-filter input {
+  flex: 1 0 230px;
+}
+.people-filter select {
+  flex: 0 1 auto;
+  width: auto;
+}
+.people-table {
+  overflow-x: auto;
+}
+.people-table table {
+  width: 100%;
+}
+.invite-form,
+.person-detail {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid #d7e3e5;
+  border-radius: 10px;
+}
+.invite-form summary {
+  cursor: pointer;
+}
+.invite-form form,
+.person-detail form {
+  margin-top: 14px;
+}
+.registration-photo {
+  max-width: min(100%, 240px);
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.map-pin.staff-location,
+.legend i.staff-location {
+  background: #963e80;
+  color: white;
+}
+.map-pin.stale-location {
+  opacity: 0.55;
 }

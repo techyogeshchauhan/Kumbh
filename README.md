@@ -10,11 +10,45 @@ npm --prefix dashboard ci
 npm --prefix dashboard start
 ```
 
-Open [the admin dashboard](http://127.0.0.1:8787/admin). The existing supervisor account uses its original passphrase. On a new installation, run `npm --prefix dashboard run operator -- supervisor` once and enter a passphrase at the prompt. The same command rotates an existing operator's password.
+Open [the admin dashboard](http://127.0.0.1:8787/admin). A development installation can still use its legacy operator account. When account authentication is configured, the main entry is Super Admin sign-in and the development-only operator screen is at `/admin/legacy`.
 
-The React dashboard builds on startup. The Express server serves the dashboard and the APIs used by the mobile app. The Android app opens the React dashboard in the device browser.
+The React dashboard builds on startup. The Express server serves the separate dashboard and the APIs used by the mobile app.
 
 Choose **Kendras → Add kendra** or edit an existing entrance, preview it, and publish. All nine bundled entrances start as illustrative. Mark an entrance verified after its field survey.
+
+## Configure accounts and email
+
+Set the following environment variables on the Express host or in a local, Git-ignored `dashboard/.env`. The account service, SMTP worker and dashboard run in the same MERN service.
+
+| Setting | Purpose |
+| --- | --- |
+| `KUMBH_AUTH_SECRET` | Persistent secret containing 32 random bytes encoded as base64url. Generate it locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` and keep it in the service secret store. Preserve it across deployments because it protects enrolled staff authenticator keys. |
+| `KUMBH_WEB_ORIGIN` | Exact dashboard origin, such as `http://localhost:8787` for local passkey testing. In production use the public HTTPS origin. Open the browser at this same origin. |
+| `KUMBH_SMTP_HOST`, `KUMBH_SMTP_PORT`, `KUMBH_SMTP_FROM` | SMTP relay and approved sender. Use port 587 with STARTTLS or port 465 with implicit TLS. |
+| `KUMBH_SMTP_USER`, `KUMBH_SMTP_PASS`, `KUMBH_SMTP_SECURE` | SMTP credentials and optional implicit TLS setting. Keep credentials in the service secret store. Configure SPF, DKIM and DMARC for the sending domain. |
+| `KUMBH_MONGO_URI`, `KUMBH_MONGO_DB` | Existing dedicated MongoDB configuration. Use a separate database for rehearsal. |
+| `NODE_ENV` | Set to `production` for deployment to require HTTPS for API requests and disable the legacy operator by default. |
+| `KUMBH_LEGACY_OPERATOR`, `KUMBH_ANONYMOUS_SHARING` | Set the legacy operator option to `false` after verifying named accounts. Set anonymous sharing to `false` when assistance-code-only sharing is retired. |
+| `KUMBH_STAFF_SHARE_MINUTES` | Maximum on-duty share duration. Defaults to 120 minutes, configurable from 30 through 480 minutes. |
+
+After selecting the intended MongoDB database, create the first named Super Admin and start the server. The setup command prompts for the password and accepts a single protected administrator. In production, terminate HTTPS at the configured reverse proxy, forward the original protocol, and set Express's `KUMBH_TRUST_PROXY` to the trusted proxy address or network.
+
+```powershell
+npm --prefix dashboard ci
+node --env-file=dashboard/.env dashboard/server/manage.js bootstrap-admin admin@example.org "Control Room Administrator"
+npm --prefix dashboard run build
+node --env-file=dashboard/.env dashboard/server/index.js
+```
+
+1. Open `/admin/login` at the configured origin. Enter the bootstrap password, verify the email code and enroll a passkey.
+2. Open **Staff Management** to invite Central Staff, Kendra Staff or another Super Admin. Set the kendra assignments. The recipient opens **Accept staff invitation** from the web dashboard’s `/staff/login` page and uses the emailed code to set their password.
+3. Central Staff use `/staff/login` and set up an authenticator app on their first sign-in. They land at `/staff/dashboard`. Super Admin uses `/admin` and has dedicated `/admin/yatris` and `/admin/staff` views.
+4. In Flutter, a Yatri verifies their email, captures the registration photo and sets their password. A sign-in uses the password and a fresh camera capture. The app discards the sign-in image after server validation. Processed registration images are kept in a private MongoDB collection and served only through the audited Super Admin photo route.
+5. For a live location trial, have Yatris start sharing from **Find a kendra** and Central Staff start on-duty sharing from their Flutter account page. Super Admin sees both groups. The Central Staff dashboard shows its own share and locations around assigned, open and verified kendras. The server assigns the nearest eligible kendra within 3 km.
+
+Existing operator credentials can stay active during cutover and only see anonymous assistance shares. Invite the named staff for the new accounts, verify both portals and the recovery flows, then disable legacy operator access. On phones, the role switch is restricted to explicit demo builds using `--dart-define=KUMBH_DEMO_ROLE_SWITCH=true`. Real staff case work requires online revalidation and remains device-local. Unassigned legacy wristbands stay in local storage and need an explicit kendra assignment before staff can look them up in account mode.
+
+If a Super Admin loses their passkey, the deployment operator verifies their identity before running `node --env-file=dashboard/.env dashboard/server/manage.js recover-admin-factor EMAIL`. This revokes the old sessions and requires email verification and passkey enrollment on the next sign-in. The normal password reset retains the enrolled sign-in factor.
 
 ## Connect the pilgrim client
 
@@ -62,5 +96,7 @@ The service connects to `mongodb://127.0.0.1:27017` and uses the dedicated `kumb
 For a first-time import of an earlier installation, run `node dashboard/server/manage.js import-pilot control_room/pilot.sqlite3` against an empty dedicated MongoDB database before starting the server. The importer opens SQLite read-only, verifies each imported record, and records completion. The running dashboard requires only Node.js and MongoDB.
 
 Use `npm --prefix dashboard run manage -- remove-operator NAME` to revoke an operator. To run the regression suite, use `npm --prefix dashboard test`. For the browser check, build the frontend and run `node dashboard/test/browser.mjs` with Chrome installed. Each test uses an isolated local MongoDB database. Android regression checks use `flutter test` and `flutter analyze`.
+
+The RBAC integration test uses a local SMTP capture server and a temporary database. Set `KUMBH_TEST_BROWSER=true` before running `npm --prefix dashboard test` to exercise Super Admin email enrollment and a virtual passkey in Chrome. SMTP delivery through the production relay and background GPS on field phones require separate acceptance checks.
 
 For field acceptance, use two physical Android phones and a separate admin browser. Check lock-screen updates and notification stop, an interrupted connection, denied and approximate permissions, walking error at surveyed entrances, elapsed time from fix to display, and battery drain over an hour. Record results for the actual event network and devices before deployment.

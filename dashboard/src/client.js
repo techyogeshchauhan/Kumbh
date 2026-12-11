@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 export async function api(path, { method = "GET", token, body } = {}) {
-  const headers = {};
+  const headers = { "X-Kumbh-Request": "1" };
   if (token) headers.Authorization = "Bearer " + token;
   if (body) headers["Content-Type"] = "application/json";
   const response = await fetch("/api/" + path, {
@@ -9,7 +9,12 @@ export async function api(path, { method = "GET", token, body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(10000),
   });
-  if (!response.ok) throw Object.assign(Error("Request failed"), { status: response.status });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw Object.assign(Error(payload.detail || "Request failed"), {
+      status: response.status,
+    });
+  }
   return response.json();
 }
 export function useFeed(token, view, onExpired) {
@@ -24,10 +29,15 @@ export function useFeed(token, view, onExpired) {
     function connect() {
       if (!alive) return;
       const ws = new WebSocket(
-        (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/feed",
+        (location.protocol === "https:" ? "wss://" : "ws://") +
+          location.host +
+          "/api/feed",
       );
       socket.current = ws;
-      ws.onopen = () => ws.send(JSON.stringify({ token, view: latest.current }));
+      ws.onopen = () =>
+        ws.send(
+          JSON.stringify({ ...(token ? { token } : {}), view: latest.current }),
+        );
       ws.onmessage = (event) => {
         if (!alive) return;
         setFeed(JSON.parse(event.data));

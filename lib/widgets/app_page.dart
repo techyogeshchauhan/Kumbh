@@ -20,7 +20,7 @@ const _maxWidth = 1280.0;
 
 /// Frame of every tab: illustrated header, a tab row that stays on top while
 /// scrolling, the page itself, the demo footer and the SMS button.
-class AppPage extends StatefulWidget {
+class AppPage extends ConsumerStatefulWidget {
   const AppPage({super.key, required this.tab, required this.child});
 
   final AppTab tab;
@@ -31,23 +31,34 @@ class AppPage extends StatefulWidget {
       Scrollable.of(context, axis: Axis.vertical).position.jumpTo(0);
 
   @override
-  State<AppPage> createState() => _AppPageState();
+  ConsumerState<AppPage> createState() => _AppPageState();
 }
 
-class _AppPageState extends State<AppPage> {
+class _AppPageState extends ConsumerState<AppPage> {
   bool _drawerOpen = false;
 
   @override
   Widget build(BuildContext context) {
     final tab = widget.tab;
     final home = AppTab.home(tab.role);
+    final atHome = tab == home;
+    final centralStaffWorkspace =
+        tab.role == Role.staff &&
+        ref.watch(
+          sessionProvider.select((s) => s.account?.role == 'central_staff'),
+        );
     final compact =
         MediaQuery.sizeOf(context).width < 760 ||
         MediaQuery.textScalerOf(context).scale(16) > 21;
     return PopScope(
-      canPop: tab == home || (compact && _drawerOpen),
+      canPop:
+          (atHome && !centralStaffWorkspace) ||
+          context.canPop() ||
+          (compact && _drawerOpen),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.go(home.path);
+        if (!didPop) {
+          context.go(atHome && centralStaffWorkspace ? '/account' : home.path);
+        }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
@@ -116,6 +127,7 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final labels = ref.watch(labelsProvider);
     final session = ref.watch(sessionProvider);
+    final secure = ref.read(sessionProvider.notifier).secure;
     final wide =
         MediaQuery.sizeOf(context).width >= 1000 &&
         MediaQuery.textScalerOf(context).scale(16) <= 20;
@@ -129,19 +141,37 @@ class _Header extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (wide) ...[
-            _RoleSwitch(role: role),
+            if (!secure) _RoleSwitch(role: role),
             const SizedBox(width: 8),
             if (role == Role.staff)
               const SizedBox(width: 224, child: _KendraPicker()),
             const SizedBox(width: 8),
           ],
           const LanguageToggle(color: Colors.white),
-          IconButton(
-            tooltip: context.l.workspaceSettings,
-            onPressed: () => showWorkspaceSettings(context, ref),
-            color: Colors.white,
-            icon: const Icon(Icons.settings_outlined),
-          ),
+          if (!secure)
+            IconButton(
+              tooltip: context.l.workspaceSettings,
+              onPressed: () => showWorkspaceSettings(context, ref),
+              color: Colors.white,
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          if (secure)
+            IconButton(
+              tooltip: session.account == null
+                  ? context.l.accountYatriLogin
+                  : context.l.accountTitle,
+              onPressed: () {
+                if (session.account == null) {
+                  context.go('/entry');
+                } else if (session.account?.role == 'central_staff') {
+                  context.go('/account');
+                } else {
+                  context.push('/account');
+                }
+              },
+              color: Colors.white,
+              icon: const Icon(Icons.account_circle_outlined),
+            ),
         ],
       ),
     );
@@ -206,6 +236,8 @@ class _KendraPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     const ink = KpColors.markInk;
     final labels = ref.watch(labelsProvider);
+    final identity = ref.watch(sessionProvider.select((s) => s.account));
+    final secure = ref.read(sessionProvider.notifier).secure;
     return Container(
       constraints: const BoxConstraints(maxWidth: 300),
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -222,13 +254,14 @@ class _KendraPicker extends ConsumerWidget {
           style: context.text.bodyMedium!.copyWith(color: ink),
           items: [
             for (final k in ref.watch(kendrasProvider).all)
-              DropdownMenuItem(
-                value: k.id,
-                child: Text(
-                  labels.kendraName(k),
-                  overflow: TextOverflow.ellipsis,
+              if (!secure || (identity?.assignments.contains(k.id) ?? false))
+                DropdownMenuItem(
+                  value: k.id,
+                  child: Text(
+                    labels.kendraName(k),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
           ],
           onChanged: (id) {
             ref.read(sessionProvider.notifier).setKendra(id!);

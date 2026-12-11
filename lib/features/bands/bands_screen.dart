@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../app/session.dart';
 import '../../app/tabs.dart';
 import '../../app/theme.dart';
 import '../../data/repository.dart';
@@ -221,6 +222,7 @@ class _BandFormState extends ConsumerState<_BandForm> {
               gender: _gender,
               gate: _gate.text,
             ),
+            kendra: ref.read(sessionProvider).kendraId,
           );
       if (mounted) widget.onIssued(band);
     } catch (_) {
@@ -261,8 +263,7 @@ class _BandFormState extends ConsumerState<_BandForm> {
               ? InputDecoration(
                   suffixIcon: IconButton(
                     tooltip: _showMobile ? l.hideNumber : l.showNumber,
-                    onPressed: () =>
-                        setState(() => _showMobile = !_showMobile),
+                    onPressed: () => setState(() => _showMobile = !_showMobile),
                     icon: Icon(
                       _showMobile
                           ? Icons.visibility_off_outlined

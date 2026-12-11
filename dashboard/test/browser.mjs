@@ -42,6 +42,17 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
   page.setDefaultTimeout(12000);
   const errors = [];
+  const tileReferrers = [];
+  if (!process.env.KUMBH_PREVIEW_FILE) {
+    const tile = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM1sAAAAASUVORK5CYII=",
+      "base64",
+    );
+    await page.route("https://tile.openstreetmap.org/**", async (route) => {
+      tileReferrers.push(await route.request().headerValue("referer"));
+      await route.fulfill({ contentType: "image/png", body: tile });
+    });
+  }
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "/?source=bookmark#/public/kendra");
   await page.waitForURL(base + "/app/?source=bookmark#/public/kendra");
@@ -53,6 +64,12 @@ try {
   await page.locator("input[autocomplete=current-password]").fill(pass);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.locator(".connect i.green").waitFor();
+  if (!process.env.KUMBH_PREVIEW_FILE) {
+    await page.locator(".leaflet-tile-loaded").first().waitFor();
+    assert.ok(tileReferrers.length > 0);
+    assert.ok(tileReferrers.every((referer) => referer === base + "/"),
+      "Map tile requests must identify the dashboard origin without exposing its path");
+  }
   const device = await (await fetch(base + "/api/sharing", { method: "POST" })).json();
   const headers = { Authorization: "Bearer " + device.token, "Content-Type": "application/json" };
   await fetch(base + "/api/sharing/fix", {
@@ -105,7 +122,7 @@ try {
   await page.getByLabel("Operator name").waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "React browser check passed: bilingual sign-in, live marker, revocation, kendra preview and publication, audit, mobile layout, sign-out.",
+    "React browser check passed: bilingual sign-in, tile referrer, live marker, revocation, kendra preview and publication, audit, mobile layout, sign-out.",
   );
 } finally {
   if (browser) await browser.close();

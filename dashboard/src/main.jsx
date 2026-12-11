@@ -24,6 +24,7 @@ import {
 import { latLng } from "leaflet";
 import LiveMap from "./LiveMap.jsx";
 import Editor from "./Editor.jsx";
+import { AccountLogin, accountWords, People } from "./Accounts.jsx";
 import labels from "./labels.json";
 import { api, useFeed, time } from "./client.js";
 import "./style.css";
@@ -136,8 +137,22 @@ function Login({ t, toggle, onLogin }) {
   );
 }
 
-function Dashboard({ account, logout, lang, t, toggle }) {
-  const [tab, setTab] = useState("map"),
+function Dashboard({ account, logout, clearSession, lang, t, toggle }) {
+  const admin = account.role === "super_admin";
+  const central = account.role === "central_staff";
+  const a = accountWords(lang);
+  const links = central
+    ? [navigation[0], ["yatris", "lookup", Users]]
+    : admin
+      ? [...navigation, ["yatris", "yatris", Users], ["staff", "roster", Users]]
+      : navigation;
+  const [tab, setTab] = useState(() =>
+      admin && location.pathname === "/admin/yatris"
+        ? "yatris"
+        : admin && location.pathname === "/admin/staff"
+          ? "staff"
+          : "map",
+    ),
     [centres, setCentres] = useState([]),
     [ops, setOps] = useState({ paths: [], audit: [] });
   const [err, setErr] = useState(false),
@@ -155,16 +170,27 @@ function Dashboard({ account, logout, lang, t, toggle }) {
     [last, setLast] = useState(null),
     [pathBusy, setPathBusy] = useState(false);
   const [directorySearch, setDirectorySearch] = useState("");
+  const [role, setRole] = useState("");
+  const [overview, setOverview] = useState(null);
   const token = account.token,
     display = (k) => (lang === "hi" ? k.name : k.nameEn);
   const view = useMemo(
-    () => ({ ...bounds, search, freshness, sector, nearby, follow }),
-    [bounds, search, freshness, sector, nearby, follow],
+    () => ({ ...bounds, search, freshness, sector, nearby, follow, role }),
+    [bounds, search, freshness, sector, nearby, follow, role],
   );
-  const { feed, online } = useFeed(token, view, logout);
+  const { feed, online } = useFeed(token, view, clearSession);
   const selected = feed?.sessions.find((s) => s.code === follow);
   const sessionList = feed?.list ?? feed?.sessions ?? [];
   const trail = useMemo(() => observed.map((p) => [p.lat, p.lng]), [observed]);
+  useEffect(() => {
+    if (!admin && !central) return;
+    const path = central
+      ? "/staff/dashboard"
+      : ["/admin", "/admin/yatris", "/admin/staff"][
+          tab === "yatris" ? 1 : tab === "staff" ? 2 : 0
+        ];
+    if (location.pathname !== path) history.replaceState(null, "", path);
+  }, [admin, central, tab]);
   useEffect(() => {
     if (feed) setLast(feed.at);
   }, [feed]);
@@ -176,22 +202,31 @@ function Dashboard({ account, logout, lang, t, toggle }) {
     if (!selected) return;
     setObserved((prev) => {
       const end = prev.at(-1);
-      if (end?.code === selected.code && end.captured === selected.captured) return prev;
-      const before = end?.code === selected.code && selected.captured - end.captured < 60 ? prev : [];
+      if (end?.code === selected.code && end.captured === selected.captured)
+        return prev;
+      const before =
+        end?.code === selected.code && selected.captured - end.captured < 60
+          ? prev
+          : [];
       return [...before, selected].slice(-30);
     });
   }, [feed, selected, follow]);
   const refresh = useCallback(async () => {
     try {
-      const [d, o] = await Promise.all([api("directory"), api("operations", { token })]);
+      const [d, o, summary] = await Promise.all([
+        api("directory"),
+        central ? null : api("operations", { token }),
+        admin ? api("admin/overview") : null,
+      ]);
       setCentres(d.kendras);
-      setOps(o);
+      if (o) setOps(o);
+      if (summary) setOverview(summary);
       setErr(false);
     } catch (e) {
       setErr(true);
-      if (e.status === 401) logout();
+      if (e.status === 401 || e.status === 403) clearSession();
     }
-  }, [token, logout]);
+  }, [token, clearSession, admin, central]);
   useEffect(() => {
     refresh();
     const id = setInterval(refresh, 15000);
@@ -223,7 +258,11 @@ function Dashboard({ account, logout, lang, t, toggle }) {
     setPathBusy(true);
     setActionErr("");
     try {
-      await api("paths/" + i, { token, method: "PUT", body: { revision: ops.revision, open } });
+      await api("paths/" + i, {
+        token,
+        method: "PUT",
+        body: { revision: ops.revision, open },
+      });
       await refresh();
     } catch (e) {
       await refresh();
@@ -271,12 +310,22 @@ function Dashboard({ account, logout, lang, t, toggle }) {
     ],
     [t.waitingFix, feed?.waiting, LocateFixed, null],
   ];
+  if (central) metrics.splice(2, 1);
+  function openShare(code) {
+    setSearch("");
+    setSector("");
+    setNearby("");
+    setFresh("");
+    setRole("");
+    setFollow(code);
+    setTab("map");
+  }
   return (
     <div className="shell">
       <aside>
         <Brand t={t} />
         <nav>
-          {navigation.map(([id, label, Icon]) => (
+          {links.map(([id, label, Icon]) => (
             <button
               key={id}
               aria-current={tab === id ? "page" : undefined}
@@ -286,7 +335,7 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               }}
             >
               <Icon size={19} />
-              <span>{t[label]}</span>
+              <span>{t[label] || a[label]}</span>
             </button>
           ))}
         </nav>
@@ -294,7 +343,7 @@ function Dashboard({ account, logout, lang, t, toggle }) {
           <ShieldCheck size={20} />
           <div>
             <small>{t.signedOperator}</small>
-            <strong>{account.user}</strong>
+            <strong>{account.displayName || account.user}</strong>
           </div>
         </div>
       </aside>
@@ -305,7 +354,7 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               <MapPin size={14} />
               {t.place}
             </span>
-            <h1>{t.controlRoom}</h1>
+            <h1>{admin ? a.admin : central ? a.staff : t.controlRoom}</h1>
           </div>
           <div className="actions">
             <Language t={t} toggle={toggle} />
@@ -319,6 +368,7 @@ function Dashboard({ account, logout, lang, t, toggle }) {
             </button>
           </div>
         </header>
+        {central && <p>{a.staffMobile}</p>}
         <div className="metrics">
           {metrics.map(([label, n, Icon, action]) => {
             const Tag = action ? "button" : "div";
@@ -335,8 +385,39 @@ function Dashboard({ account, logout, lang, t, toggle }) {
             );
           })}
         </div>
+        {(admin || central) && (
+          <div className="role-counts">
+            {["yatri", "central_staff"].map((type) => (
+              <button
+                key={type}
+                onClick={() => {
+                  setRole(type);
+                  setFollow("");
+                  setTab("map");
+                }}
+              >
+                {a[type]} · {a.live}{" "}
+                {feed?.byRole?.[type]?.live ?? (online ? 0 : "—")}
+                {admin &&
+                  overview &&
+                  " / " +
+                    overview.counts
+                      .filter((r) => r._id.role === type)
+                      .reduce((sum, r) => sum + r.count, 0)}
+              </button>
+            ))}
+            {admin && overview && (
+              <span>
+                {a.mail} · {overview.mailFailures}
+              </span>
+            )}
+          </div>
+        )}
         <section className="section-head">
-          <h2>{t[navigation.find((n) => n[0] === tab)[1]]}</h2>
+          <h2>
+            {t[links.find((n) => n[0] === tab)?.[1]] ||
+              a[links.find((n) => n[0] === tab)?.[1]]}
+          </h2>
           <div className="connect">
             <i className={online ? "green" : ""} />
             {online ? t.connected : t.disconnected}
@@ -364,7 +445,7 @@ function Dashboard({ account, logout, lang, t, toggle }) {
                 follow={follow}
                 focus={focus}
                 select={setFollow}
-                edit={setEditor}
+                edit={central ? undefined : setEditor}
                 onView={setBounds}
                 lang={lang}
                 t={t}
@@ -372,7 +453,10 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               />
               <div className="legend">
                 {[
-                  [t.live, "yatri"],
+                  [admin || central ? a.yatri : t.live, "yatri"],
+                  ...(admin || central
+                    ? [[a.central_staff, "staff-location"]]
+                    : []),
                   [t.openCentre, "open"],
                   [t.illustrative, "sample"],
                   [t.closedCentre, "closed"],
@@ -399,9 +483,35 @@ function Dashboard({ account, logout, lang, t, toggle }) {
                   onChange={(e) => setSearch(e.target.value.toUpperCase())}
                 />
               </label>
+              {(admin || central) && (
+                <label>
+                  {a.role}
+                  <select
+                    value={role}
+                    onChange={(e) => {
+                      setRole(e.target.value);
+                      setFollow("");
+                    }}
+                  >
+                    <option value="">{a.all}</option>
+                    {[
+                      "yatri",
+                      "central_staff",
+                      ...(admin ? ["anonymous"] : []),
+                    ].map((value) => (
+                      <option key={value} value={value}>
+                        {a[value]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label>
                 {t.status}
-                <select value={freshness} onChange={(e) => setFresh(e.target.value)}>
+                <select
+                  value={freshness}
+                  onChange={(e) => setFresh(e.target.value)}
+                >
                   <option value="">{t.choose}</option>
                   <option value="live">{t.live}</option>
                   <option value="stale">{t.staleSessions}</option>
@@ -410,7 +520,10 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               {scopes.length > 0 && (
                 <label>
                   {t.sectorLabel}
-                  <select value={sector} onChange={(e) => setSector(e.target.value)}>
+                  <select
+                    value={sector}
+                    onChange={(e) => setSector(e.target.value)}
+                  >
                     <option value="">{t.allSectors}</option>
                     {scopes.map((s) => (
                       <option key={s}>{s}</option>
@@ -420,7 +533,10 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               )}
               <label>
                 {t.kendras}
-                <select value={nearby} onChange={(e) => openArea(e.target.value)}>
+                <select
+                  value={nearby}
+                  onChange={(e) => openArea(e.target.value)}
+                >
                   <option value="">{t.allKendras}</option>
                   {centres.map((k) => (
                     <option key={k.id} value={k.id}>
@@ -433,7 +549,10 @@ function Dashboard({ account, logout, lang, t, toggle }) {
                 <div className="session-list">
                   {sessionList.map((s) => (
                     <button key={s.code} onClick={() => setFollow(s.code)}>
-                      <span>{s.code}</span>
+                      <span>
+                        {s.displayName || s.code}
+                        {s.role && <small> · {a[s.role]}</small>}
+                      </span>
                       <small>{time(s.captured, lang)}</small>
                     </button>
                   ))}
@@ -443,15 +562,25 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               )}
               {selected && (
                 <div className="details">
-                  <button className="icon" onClick={() => setFollow("")} aria-label={t.releaseSession}>
+                  <button
+                    className="icon"
+                    onClick={() => setFollow("")}
+                    aria-label={t.releaseSession}
+                  >
                     <X size={16} />
                   </button>
-                  <strong>{selected.code}</strong>
+                  <strong>{selected.displayName || selected.code}</strong>
+                  {selected.role && (
+                    <p>
+                      {a[selected.role]} · {selected.code}
+                    </p>
+                  )}
                   <p>
                     {t.lastFix} · {time(selected.captured, lang)}
                   </p>
                   <p>
-                    {t.accuracyLabel} ±{Math.round(selected.accuracy)} {t.metreUnit}
+                    {t.accuracyLabel} ±{Math.round(selected.accuracy)}{" "}
+                    {t.metreUnit}
                   </p>
                   {nearest && (
                     <p>
@@ -462,6 +591,17 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               )}
             </section>
           </div>
+        )}
+        {(tab === "yatris" || tab === "staff") && (
+          <People
+            key={tab}
+            staff={tab === "staff"}
+            admin={admin}
+            centres={centres}
+            account={account}
+            lang={lang}
+            onMap={openShare}
+          />
         )}
         {tab === "centres" && (
           <section className="card data">
@@ -505,12 +645,22 @@ function Dashboard({ account, logout, lang, t, toggle }) {
                       <td>{k.id}</td>
                       <td>
                         <strong>{display(k)}</strong>
-                        <small>{lang === "hi" ? k.landmark : k.landmarkEn}</small>
+                        <small>
+                          {lang === "hi" ? k.landmark : k.landmarkEn}
+                        </small>
                       </td>
                       <td>{k.sector || "—"}</td>
-                      <td>{!k.verified ? t.illustrative : k.open ? t.openCentre : t.closedCentre}</td>
                       <td>
-                        <button onClick={() => setEditor(k)}>{t.editCentre}</button>
+                        {!k.verified
+                          ? t.illustrative
+                          : k.open
+                            ? t.openCentre
+                            : t.closedCentre}
+                      </td>
+                      <td>
+                        <button onClick={() => setEditor(k)}>
+                          {t.editCentre}
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -553,15 +703,21 @@ function Dashboard({ account, logout, lang, t, toggle }) {
               <table>
                 <thead>
                   <tr>
-                    {[t.when, t.signedOperator, t.action, t.subject].map((s) => (
-                      <th key={s}>{s}</th>
-                    ))}
+                    {[t.when, t.signedOperator, t.action, t.subject].map(
+                      (s) => (
+                        <th key={s}>{s}</th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
                   {ops.audit.map((a, i) => (
                     <tr key={i}>
-                      <td>{new Date(a.at * 1000).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN")}</td>
+                      <td>
+                        {new Date(a.at * 1000).toLocaleString(
+                          lang === "hi" ? "hi-IN" : "en-IN",
+                        )}
+                      </td>
                       <td>{a.actor}</td>
                       <td>{a.action}</td>
                       <td>{a.subject || "—"}</td>
@@ -599,7 +755,10 @@ function App() {
     return localStorage.getItem("kumbh-room-lang") === "en" ? "en" : "hi";
   });
   const [account, setAccount] = useState(null),
+    [config, setConfig] = useState(null),
     t = labels[lang] || labels.hi;
+  const staffPortal = location.pathname.startsWith("/staff/");
+  const legacyPortal = location.pathname === "/admin/legacy";
   function toggle() {
     const next = lang === "hi" ? "en" : "hi";
     setLang(next);
@@ -614,14 +773,75 @@ function App() {
     document.documentElement.lang = lang;
     document.title = t.controlRoom + " · " + t.app;
   }, [lang, t]);
-  const logout = useCallback(() => {
-    if (account) api("login", { method: "DELETE", token: account.token }).catch(() => {});
+  useEffect(() => {
+    api("auth/config")
+      .then(setConfig)
+      .catch((error) => setConfig({ legacy: error.status === 404 }));
+    if (!legacyPortal)
+      api("auth/me")
+        .then(({ account: identity }) => {
+          if (identity.role !== "yatri") setAccount(identity);
+        })
+        .catch(() => {});
+  }, [legacyPortal]);
+  const clearSession = useCallback(() => {
+    if (account?.role)
+      history.replaceState(
+        null,
+        "",
+        account.role === "super_admin" ? "/admin/login" : "/staff/login",
+      );
     setAccount(null);
   }, [account]);
+  const logout = useCallback(() => {
+    if (account)
+      api(account.token ? "login" : "auth/session", {
+        method: "DELETE",
+        token: account.token,
+      }).catch(() => {});
+    clearSession();
+  }, [account, clearSession]);
+  if (account?.role === "kendra_staff")
+    return (
+      <main className="account-splash">
+        <Brand t={t} />
+        <p>{accountWords(lang).kendraMobile}</p>
+        <button className="primary" onClick={logout}>
+          {t.signOutControl}
+        </button>
+      </main>
+    );
+  if (!config && !account)
+    return (
+      <main className="account-splash">
+        <Brand t={t} />
+      </main>
+    );
+  const useLegacy =
+    !staffPortal &&
+    config?.legacy &&
+    (legacyPortal || (!config.accounts && location.pathname === "/admin"));
   return account ? (
-    <Dashboard account={account} logout={logout} lang={lang} t={t} toggle={toggle} />
-  ) : (
+    <Dashboard
+      key={account.id || account.user}
+      account={account}
+      logout={logout}
+      clearSession={clearSession}
+      lang={lang}
+      t={t}
+      toggle={toggle}
+    />
+  ) : useLegacy ? (
     <Login t={t} toggle={toggle} onLogin={setAccount} />
+  ) : (
+    <AccountLogin
+      admin={!staffPortal}
+      lang={lang}
+      brand={<Brand t={t} />}
+      language={<Language t={t} toggle={toggle} />}
+      onLogin={setAccount}
+      legacy={config?.legacy}
+    />
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

@@ -13,18 +13,24 @@
   },
   "dependencies": {
     "@inquirer/password": "^4.0.0",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.0",
     "express": "^5.1.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.89.0",
-    "mongodb": "^6.19.0",
+    "mongodb": "^7.10.0",
+    "nodemailer": "^10.6.6",
+    "otpauth": "^9.6.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "sharp": "^0.35.6",
     "ws": "^8.18.3",
     "zod": "^4.1.0"
   },
   "devDependencies": {
     "playwright-core": "^1.65.2",
     "prettier": "^3.10.2",
+    "smtp-server": "^3.21.11",
     "vite": "^6.4.0"
   }
 }

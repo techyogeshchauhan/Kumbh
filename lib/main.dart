@@ -39,6 +39,7 @@ Future<void> main() async {
     db: AppDb(),
     photos: await openPhotoStore(),
     config: config,
+    requireStaffIdentity: !const bool.fromEnvironment('KUMBH_DEMO_ROLE_SWITCH'),
   );
   await repo.init();
   final session = await Session.load(repo);

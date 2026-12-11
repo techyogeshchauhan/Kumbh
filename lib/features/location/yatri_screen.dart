@@ -9,11 +9,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/providers.dart';
+import '../../app/session.dart';
 import '../../app/tabs.dart';
 import '../../app/theme.dart';
 import '../../widgets/app_page.dart';
 import '../../widgets/common.dart';
 import 'pilot_map.dart';
+import 'device_sharing.dart';
 import 'service.dart';
 
 class YatriKendraScreen extends ConsumerStatefulWidget {
@@ -283,10 +285,12 @@ class _YatriKendraState extends ConsumerState<YatriKendraScreen> {
           throw StateError('permission');
         }
         if (!mounted) return;
-        await channel.invokeMethod('start', {
-          'base': RoomApi.root,
-          'hindi': hi,
-        });
+        final session = ref.read(sessionProvider);
+        await startDeviceSharing(
+          hindi: hi,
+          named: session.account?.role == 'yatri',
+          token: ref.read(sessionProvider.notifier).token,
+        );
       }
       await status();
     } catch (_) {

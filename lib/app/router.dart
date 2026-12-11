@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/account/account_screen.dart';
+import '../features/account/auth_screen.dart';
 import '../features/bands/bands_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
-import '../features/location/control_room_link.dart';
 import '../features/location/yatri_screen.dart';
 import '../features/found/found_screen.dart';
 import '../features/lost/lost_screen.dart';
@@ -23,12 +24,40 @@ import 'tabs.dart';
 
 const splashPath = '/splash';
 
-/// Shows the splash screen first, then sends each role to its own screens. A pilgrim can never open a `/staff`
-/// page, which is where secret details, racks and the register live.
-String? guard(Session session, String location) {
-  // The control room authenticates with the server.
-  if (location == '/admin') return null;
-  if (!session.started) return location == splashPath ? null : splashPath;
+/// Routes signed-in app users to the screens for their account and assignments.
+String? guard(Session session, String location, {bool secure = false}) {
+  if (!secure && !session.started) {
+    return location == splashPath ? null : splashPath;
+  }
+  if (secure) {
+    final account = session.account;
+    final isYatri = account?.role == 'yatri';
+    final isStaff =
+        account?.role == 'central_staff' || account?.role == 'kendra_staff';
+    if (!isYatri && !isStaff) {
+      if (location == '/entry' ||
+          location == '/auth/staff' ||
+          location == '/auth/yatri') {
+        return null;
+      }
+      if (location.startsWith('/staff/')) return '/auth/staff';
+      return '/entry';
+    }
+    final canOpenKendra =
+        isStaff &&
+        account!.kendraCases &&
+        account.assignments.contains(session.kendraId);
+    if (location == '/account' ||
+        (isYatri && location.startsWith('/public/')) ||
+        (canOpenKendra && location.startsWith('/staff/'))) {
+      return null;
+    }
+    if (isYatri) return AppTab.home(Role.public).path;
+    if (account?.role == 'kendra_staff' && canOpenKendra) {
+      return AppTab.home(Role.staff).path;
+    }
+    return '/account';
+  }
   final role = session.role;
   if (role == null) return location == '/' ? null : '/';
   return location.startsWith('/${role.name}/') ? null : AppTab.home(role).path;
@@ -50,16 +79,35 @@ Widget _screen(AppTab tab, GoRouterState state) => switch (tab) {
 final routerProvider = Provider<GoRouter>((ref) {
   final changed = ValueNotifier(0);
   ref.listen(
-    sessionProvider.select((s) => (s.started, s.role)),
+    sessionProvider.select(
+      (s) => (
+        s.started,
+        s.role,
+        s.kendraId,
+        s.account?.role,
+        s.account?.kendraCases,
+        s.account?.assignments.contains(s.kendraId),
+      ),
+    ),
     (_, _) => changed.value++,
   );
   final router = GoRouter(
     refreshListenable: changed,
-    redirect: (_, state) => guard(ref.read(sessionProvider), state.uri.path),
+    redirect: (_, state) => guard(
+      ref.read(sessionProvider),
+      state.uri.path,
+      secure: ref.read(sessionProvider.notifier).secure,
+    ),
     routes: [
-      GoRoute(path: '/admin', builder: (_, _) => const ControlRoomLinkScreen()),
       GoRoute(path: splashPath, builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/', builder: (_, _) => const RoleScreen()),
+      GoRoute(path: '/entry', builder: (_, _) => const RoleScreen()),
+      GoRoute(path: '/auth/yatri', builder: (_, _) => const AuthScreen()),
+      GoRoute(
+        path: '/auth/staff',
+        builder: (_, _) => const AuthScreen(staff: true),
+      ),
+      GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
       for (final tab in AppTab.values)
         GoRoute(
           path: tab.path,

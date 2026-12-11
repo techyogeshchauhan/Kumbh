@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:go_router/go_router.dart';
 
-import '../location/control_room_link.dart';
 import '../../widgets/open_qr.dart';
 
 import '../../app/providers.dart';
@@ -43,17 +42,7 @@ class DashboardScreen extends ConsumerWidget {
       child: Gapped(
         gap: 12,
         children: [
-          Row(
-            children: [
-              Expanded(child: PageTitle(l.centreOverview)),
-              const SizedBox(width: 6),
-              TextButton.icon(
-                onPressed: () => openControlRoom(context),
-                icon: const Icon(Icons.map_outlined, size: 18),
-                label: Text(l.controlRoom),
-              ),
-            ],
-          ),
+          PageTitle(l.centreOverview),
           KpCard(
             child: AutoGrid(
               minWidth: 96,

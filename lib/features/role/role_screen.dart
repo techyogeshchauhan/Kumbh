@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../location/control_room_link.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/session.dart';
@@ -11,8 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/ghat_header.dart';
 import '../../widgets/language_toggle.dart';
 
-/// Demo login: choose who is using the app. A real deployment needs a police
-/// or staff login here.
+/// Entry point for staff and Yatri authentication.
 class RoleScreen extends ConsumerWidget {
   const RoleScreen({super.key});
 
@@ -32,7 +30,13 @@ class RoleScreen extends ConsumerWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => session.setRole(role),
+            onTap: () {
+              if (session.secure) {
+                context.go(role == Role.staff ? '/auth/staff' : '/auth/yatri');
+              } else {
+                session.setRole(role);
+              }
+            },
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -69,7 +73,12 @@ class RoleScreen extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          const GhatHeader(entrance: true),
+          GhatHeader(
+            entrance: true,
+            actions: session.secure
+                ? const LanguageToggle(color: Colors.white, compact: true)
+                : null,
+          ),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
@@ -77,41 +86,34 @@ class RoleScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Gapped(
                   children: [
-                    Labeled(
-                      label: l.yourKendraLabel,
-                      child: KpDropdown<String>(
-                        value: ref.watch(sessionProvider).kendraId,
-                        items: [
-                          for (final k in ref.watch(kendrasProvider).all)
-                            (k.id, labels.kendra(k.id)),
-                        ],
-                        onChanged: session.setKendra,
+                    if (!session.secure)
+                      Labeled(
+                        label: l.yourKendraLabel,
+                        child: KpDropdown<String>(
+                          value: ref.watch(sessionProvider).kendraId,
+                          items: [
+                            for (final k in ref.watch(kendrasProvider).all)
+                              (k.id, labels.kendra(k.id)),
+                          ],
+                          onChanged: session.setKendra,
+                        ),
                       ),
-                    ),
                     choice(
                       Role.staff,
                       Icons.badge_outlined,
-                      l.roleStaff,
+                      session.secure ? l.accountStaffLogin : l.roleStaff,
                       l.roleStaffHint,
                     ),
                     choice(
                       Role.public,
                       Icons.groups_outlined,
-                      l.rolePublic,
+                      session.secure ? l.accountYatriEntry : l.rolePublic,
                       l.rolePublicHint,
                     ),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        const LanguageToggle(),
-                        OutlinedButton.icon(
-                          onPressed: () => openControlRoom(context),
-                          icon: const Icon(Icons.map_outlined),
-                          label: Text(l.controlRoom),
-                        ),
-                      ],
-                    ),
-                    Muted(l.footerNote),
+                    if (!session.secure) ...[
+                      const LanguageToggle(),
+                      Muted(l.footerNote),
+                    ],
                   ],
                 ),
               ),

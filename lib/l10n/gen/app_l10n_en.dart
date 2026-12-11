@@ -10,6 +10,124 @@ class AppL10nEn extends AppL10n {
   AppL10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get accountYatriLogin => 'Yatri sign-in';
+
+  @override
+  String get accountStaffLogin => 'Staff sign-in';
+
+  @override
+  String get accountRegister => 'Create a Yatri account';
+
+  @override
+  String get accountYatriEntry => 'Yatri sign-in / registration';
+
+  @override
+  String get accountTitle => 'My account';
+
+  @override
+  String get accountEmail => 'Email address';
+
+  @override
+  String get accountName => 'Full name';
+
+  @override
+  String get accountPassword => 'Password';
+
+  @override
+  String get accountShowPassword => 'Show password';
+
+  @override
+  String get accountHidePassword => 'Hide password';
+
+  @override
+  String get accountNewPassword => 'New password';
+
+  @override
+  String get accountPasswordLength => 'Use at least 15 characters.';
+
+  @override
+  String get accountForgot => 'Forgot password?';
+
+  @override
+  String get accountSend => 'Send email code';
+
+  @override
+  String get accountResendCode => 'Resend email code';
+
+  @override
+  String get accountSendCodeFirst => 'Send a code to this email address first.';
+
+  @override
+  String get accountRequestNewCode => 'Request a new email code and try again.';
+
+  @override
+  String get accountCode => 'Six-digit code';
+
+  @override
+  String get accountVerify => 'Verify code';
+
+  @override
+  String get accountCodeSent =>
+      'If the address is eligible, a code will arrive by email.';
+
+  @override
+  String get accountPhoto => 'Take a photo';
+
+  @override
+  String get accountRetake => 'Retake photo';
+
+  @override
+  String get accountPhotoRequired => 'Take a camera photo to continue.';
+
+  @override
+  String get accountPhotoError =>
+      'Camera unavailable. Check permissions and try again.';
+
+  @override
+  String get accountSubmit => 'Continue';
+
+  @override
+  String get accountSignOut => 'Sign out';
+
+  @override
+  String get accountDone => 'Saved. Sign in to continue.';
+
+  @override
+  String get accountError =>
+      'Could not complete the request. Check the details and try again.';
+
+  @override
+  String get accountUnavailable =>
+      'Account service is unavailable. Try again when you are online.';
+
+  @override
+  String get accountThrottle => 'Too many attempts. Wait and try again.';
+
+  @override
+  String get accountSetup =>
+      'Add this key to your authenticator app, then enter its current code.';
+
+  @override
+  String get accountCentral => 'Central Staff account';
+
+  @override
+  String get accountShift => 'Start on-duty sharing';
+
+  @override
+  String get accountShiftExplain =>
+      'Authorised staff can see your live location while sharing is on. You can stop sharing at any time.';
+
+  @override
+  String get accountWorkspace => 'Open kendra workspace';
+
+  @override
+  String get accountAndroid => 'Live sharing is available in the Android app.';
+
+  @override
+  String get accountProfilePhotoNotice =>
+      'Your registration photo is visible to authorised Super Admins. Sign-in photos are discarded after validation.';
+
+  @override
   String get centreOverview => 'Centre overview';
 
   @override
@@ -31,16 +149,10 @@ class AppL10nEn extends AppL10n {
   String get accessLog => 'Operator activity';
 
   @override
-  String get controlRoom => 'Control room';
-
-  @override
   String get operatorName => 'Operator name';
 
   @override
   String get passphrase => 'Passphrase';
-
-  @override
-  String get signInControl => 'Sign in to control room';
 
   @override
   String get signOutControl => 'Sign out';
@@ -123,7 +235,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get liveUnverifiedDirectory =>
-      'Control-room directory · entrances pending verification';
+      'Kendra directory · entrances pending verification';
 
   @override
   String get nearestWalk => 'Nearest open kendra on foot';
@@ -167,7 +279,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get shareExplain =>
-      'Share this phone’s location with authorized control-room operators for 30 minutes? You can stop at any time. Directions work without sharing.';
+      'Share this phone’s location with authorised staff for 30 minutes? You can stop at any time. Directions work without sharing.';
 
   @override
   String get stopLocation => 'Stop sharing';
@@ -296,7 +408,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get footerNote =>
-      'Lost-and-found records and demo SMS stay on this device. The route service uses your starting point for directions. Control-room operators can see your location when you turn on live sharing.';
+      'Lost-and-found records and demo SMS stay on this device. The route service uses your starting point for directions. Authorised staff can see your location when you turn on live sharing.';
 
   @override
   String get resetDemo => 'Reset demo data';

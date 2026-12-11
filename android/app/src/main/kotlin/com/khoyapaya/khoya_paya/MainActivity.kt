@@ -14,6 +14,18 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         SharingService.retryStopped(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kumbh/account").setMethodCallHandler { call, result ->
+            val storage = AccountStorage(this)
+            try {
+                when (call.method) {
+                    "read" -> result.success(storage.read())
+                    "write" -> { storage.write(call.arguments as? String); result.success(null) }
+                    else -> result.notImplemented()
+                }
+            } catch (_: Exception) {
+                result.error("account_storage", "Unable to access secure session storage", null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kumbh/sharing").setMethodCallHandler { call, result ->
             when (call.method) {
                 "notifications" -> {
@@ -27,6 +39,9 @@ class MainActivity : FlutterActivity() {
                     val intent = Intent(this, SharingService::class.java)
                         .putExtra("base", call.argument<String>("base"))
                         .putExtra("hindi", call.argument<Boolean>("hindi") ?: true)
+                        .putExtra("grant", call.argument<String>("grant"))
+                        .putExtra("code", call.argument<String>("code"))
+                        .putExtra("expires", call.argument<Double>("expires") ?: 0.0)
                     if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
                     result.success(null)
                 }
